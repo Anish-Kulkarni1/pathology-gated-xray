@@ -103,6 +103,10 @@ def test_all_charts_build_from_saved_results():
     fz = art.frozen_config(p)
     charts.val_grid_scatter(art.val_grid(p), {k: v["val"] for k, v in fz["conditions"].items() if "val" in v})
     charts.oracle_headroom(art.posthoc_sweep(p), 0.29)
+    charts.naive_vs_gated(long, ["halluc_U_study_rate_ans", "micro_f1_14_ans", "coverage"])
+    charts.mini_injection(inj, "halluc_U_study_rate_ans")
+    probs = {lab: i / len(LABELS) for i, lab in enumerate(LABELS)}
+    charts.probability_bars(probs, set(fz["active_labels"]), {"Edema": 0.8}, 0.4, 0.9)
 
 
 # --- synthetic private cache -----------------------------------------------------------------------
@@ -222,9 +226,10 @@ def _run_page(name: str, env: dict | None = None, monkeypatch=None):
 
 
 @needs_full
-@pytest.mark.parametrize("page", ["dashboard", "stress", "methodology"])
-def test_result_pages_render_without_exceptions(page):
-    at = _run_page(page)
+@pytest.mark.parametrize("page", ["home", "analysis", "recent", "results", "performance", "about"])
+def test_every_page_renders_without_private_cache(page, tmp_path, monkeypatch):
+    """With no private cache every page must still render, with an explanatory state instead of a crash."""
+    at = _run_page(page, {"RADAI_PRIVATE_DIR": str(tmp_path)}, monkeypatch)
     assert not at.exception, at.exception
 
 
@@ -232,11 +237,56 @@ def test_result_pages_render_without_exceptions(page):
 def test_analysis_page_refuses_without_verified_artifacts(tmp_path, monkeypatch):
     at = _run_page("analysis", {"RADAI_PRIVATE_DIR": str(tmp_path)}, monkeypatch)
     assert not at.exception
-    assert any("Live inference is disabled" in e.value for e in at.error)
+    assert any("Live inference is disabled" in m.value for m in at.markdown)
+    assert all(not b.label.startswith("Analyse") or b.disabled for b in at.button)
 
 
 @needs_full
-def test_retrieval_page_reports_missing_library(tmp_path, monkeypatch):
-    at = _run_page("retrieval", {"RADAI_PRIVATE_DIR": str(tmp_path)}, monkeypatch)
-    assert not at.exception
-    assert at.error, "expected an explanatory error when the private library is absent"
+def test_results_page_without_case_offers_next_steps(tmp_path, monkeypatch):
+    at = _run_page("results", {"RADAI_PRIVATE_DIR": str(tmp_path)}, monkeypatch)
+    assert any("No case open" in m.value for m in at.markdown)
+    assert {"New analysis", "Load demo case"} <= {b.label for b in at.button}
+
+
+@needs_full
+def test_demo_catalog_uses_only_real_validation_studies_and_matches_decisions(private):
+    from radai import cases
+    from radai.retrieval_demo import DemoEngine
+
+    root, clf = private
+    eng = DemoEngine(paths(root), clf)
+    probs = cases.saved_val_probs(paths(root), eng)
+    cat = cases.build_catalog(eng, probs)
+    assert {it["uid"] for it in cat} <= set(eng.val_uids)
+    assert len({it["uid"] for it in cat}) == len(cat)
+    for it in cat:
+        case = cases.demo_case(eng, probs, it, [])
+        r = cases.run(eng, case)
+        if it["type"] == "abstained":
+            assert r.chosen["C2"] < 0 and r.candidates[0].rejected
+        elif it["type"] == "accepted":
+            assert r.chosen["C2"] == 0 and not r.outcome["C1"]["unsupported"]
+        else:
+            assert case.depth == 5 and r.chosen["C2"] > 0 and r.candidates[0].rejected
+
+
+@needs_full
+def test_results_page_explains_an_open_demo_case(private, monkeypatch):
+    from streamlit.testing.v1 import AppTest
+
+    from radai import cases
+    from radai.retrieval_demo import DemoEngine
+
+    root, clf = private
+    monkeypatch.setenv("RADAI_PRIVATE_DIR", str(root))
+    import radai.ui as ui_mod
+
+    monkeypatch.setattr(ui_mod, "engine_or_none", lambda p: (DemoEngine(p, clf), None))
+    eng = DemoEngine(paths(root), clf)
+    case = cases.Case(kind="demo", title="Validation study v0", emb=eng.val_emb[0], probs=eng.val_probs[0], views=[], val_uid="v0")
+    at = AppTest.from_file(str(APP / "views" / "results.py"), default_timeout=120)
+    at.session_state["rx_case"] = case
+    at.run()
+    assert not at.exception, at.exception
+    text = " ".join(m.value for m in at.markdown)
+    assert "Candidate ranking" in text and ("Abstained" in text or "selected" in text or "accepted" in text)

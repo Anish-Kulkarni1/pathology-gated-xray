@@ -81,7 +81,8 @@ class DemoEngine:
         self.train_image_emb = np.load(st.present["train_image_emb"])
         texts: dict[str, str] = {}
         if st.has("studies"):
-            texts = pd.read_parquet(st.present["studies"], columns=["report_text"])["report_text"].astype(str).to_dict()
+            df = pd.read_parquet(st.present["studies"], columns=["uid", "report_text"])
+            texts = dict(zip(df["uid"].astype(str), df["report_text"].astype(str), strict=True))  # keyed by study uid
         self.texts = texts
         lib = Library(
             uids=self.train_uids, report_text=[texts.get(u, "") for u in self.train_uids], states=self.train_states,

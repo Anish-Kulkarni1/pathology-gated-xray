@@ -1,7 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="220" height="48" viewBox="0 0 220 48">
-  <defs><radialGradient id="g" cx="30%" cy="30%" r="80%"><stop offset="0" stop-color="#5aa8ff"/><stop offset="0.75" stop-color="#1f5fbf"/></radialGradient></defs>
-  <rect x="2" y="5" width="38" height="38" rx="10" fill="url(#g)"/>
-  <path d="M13 34V14h8.5a6 6 0 0 1 1.2 11.9L28 34h-4.6l-4.8-7.8H17V34z M17 22.6h4.3a2.6 2.6 0 0 0 0-5.2H17z" fill="#fff"/>
-  <text x="52" y="25" font-family="Inter,Helvetica,Arial,sans-serif" font-size="20" font-weight="750" fill="#e6edf7">RAD-AI</text>
-  <text x="52" y="40" font-family="Inter,Helvetica,Arial,sans-serif" font-size="8.2" letter-spacing="0.9" fill="#6f819b">PATHOLOGY-GATED RETRIEVAL</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="268" height="48" viewBox="0 0 268 48">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#14a3a0"/><stop offset="1" stop-color="#0a6f86"/></linearGradient>
+  </defs>
+  <rect x="2" y="6" width="36" height="36" rx="9" fill="url(#g)"/>
+  <!-- stylised rib-cage / lung outline -->
+  <path d="M20 13v22" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+  <path d="M17 16c-4 1-6.5 5-6.5 10s1.8 8 4.5 8c2 0 2-2 2-4V16z" fill="none" stroke="#fff" stroke-width="1.9" stroke-linejoin="round"/>
+  <path d="M23 16c4 1 6.5 5 6.5 10s-1.8 8-4.5 8c-2 0-2-2-2-4V16z" fill="none" stroke="#fff" stroke-width="1.9" stroke-linejoin="round"/>
+  <circle cx="31.5" cy="14.5" r="2.6" fill="#8ff0e8"/>
+  <text x="49" y="24" font-family="Manrope,Inter,Helvetica,Arial,sans-serif" font-size="19" font-weight="800" letter-spacing="-0.3" fill="#0b1f3a">RAD-AI</text>
+  <text x="49" y="38" font-family="Inter,Helvetica,Arial,sans-serif" font-size="7.4" font-weight="600" letter-spacing="0.45" fill="#71819a">PATHOLOGY-GATED CHEST X-RAY INTELLIGENCE</text>
 </svg>

@@ -189,3 +189,29 @@ def private_status(paths: Paths) -> PrivateStatus:
 
 def read_uids(p: Path) -> list[str]:
     return _need(p).read_text().split()
+
+
+# --- study images (optional, private) --------------------------------------------------------------
+def image_dir(paths: Paths) -> Path:
+    """Where local copies of dataset images may live: $RADAI_IMAGE_DIR, else <private>/images.
+
+    Images are never committed. ``scripts/export_demo_images.py`` (run in Colab) writes downsized
+    copies here; when the folder is absent the app shows an explicit 'image not available' state.
+    """
+    import os
+
+    return Path(os.environ.get("RADAI_IMAGE_DIR", paths.priv("images")))
+
+
+def study_views(paths: Paths, uid: str, studies: pd.DataFrame | None) -> list[tuple[str, str, Path | None]]:
+    """(filename, projection, local path or None) for every view of a study."""
+    if studies is None or uid not in studies.index:
+        return []
+    row = studies.loc[uid]
+    root = image_dir(paths)
+    out = []
+    for fn, proj in zip(list(row["filenames"]), list(row["projections"]), strict=True):
+        stem = Path(fn).name
+        found = next((c for c in (root / stem, root / (Path(stem).stem + ".jpg"), root / (Path(stem).stem + ".png")) if c.is_file()), None)
+        out.append((stem, str(proj), found))
+    return out

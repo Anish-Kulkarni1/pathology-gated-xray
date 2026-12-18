@@ -1,11 +1,12 @@
-"""RAD-AI — research dashboard for the pathology-gated chest X-ray retrieval experiment.
+"""RAD-AI — Intelligent Chest X-ray Report Retrieval.
 
 Run from the repository root:
 
     streamlit run app/rad_ai.py
 
-The app is read-only with respect to the experiment: it never trains, tunes or re-runs the test
-evaluation. See app/radai/paths.py for where artifacts are read from.
+The app never trains, tunes or re-runs the test evaluation. It runs the frozen encoder and the saved
+classifier on uploads, runs the pipeline's retrieval and gating code, and reads saved results.
+See app/radai/paths.py for where artifacts are read from.
 """
 
 from __future__ import annotations
@@ -22,39 +23,43 @@ for p in (str(REPO), str(APP_DIR)):
 import streamlit as st  # noqa: E402
 
 from radai import artifacts as art  # noqa: E402
-from radai import ui  # noqa: E402
+from radai import cases, ui  # noqa: E402
 from radai.paths import get_paths  # noqa: E402
 
-st.set_page_config(page_title="RAD-AI · Pathology-gated CXR retrieval", page_icon=":material/radiology:",
+st.set_page_config(page_title="RAD-AI · Intelligent Chest X-ray Report Retrieval", page_icon=":material/radiology:",
                    layout="wide", initial_sidebar_state="expanded")
 ui.inject_css()
 
 V = APP_DIR / "views"
-pages = [
-    st.Page(V / "dashboard.py", title="Research Dashboard", icon=":material/monitoring:", default=True),
-    st.Page(V / "analysis.py", title="X-ray Analysis", icon=":material/radiology:"),
-    st.Page(V / "retrieval.py", title="Retrieval Demonstration", icon=":material/manage_search:"),
-    st.Page(V / "stress.py", title="Stress Testing", icon=":material/stacked_line_chart:"),
-    st.Page(V / "methodology.py", title="Methodology", icon=":material/science:"),
-]
+nav = st.navigation({
+    "Workspace": [
+        st.Page(V / "home.py", title="Home", icon=":material/home:", default=True),
+        st.Page(V / "analysis.py", title="New Analysis", icon=":material/add_photo_alternate:"),
+        st.Page(V / "recent.py", title="Recent Cases", icon=":material/history:"),
+        st.Page(V / "results.py", title="Retrieval Results", icon=":material/fact_check:"),
+    ],
+    "Insights": [
+        st.Page(V / "performance.py", title="Performance", icon=":material/insights:"),
+        st.Page(V / "about.py", title="About", icon=":material/info:"),
+    ],
+}, position="sidebar")
 
 st.logo(str(APP_DIR / "static" / "logo.svg"), size="large")
 
-nav = st.navigation(pages, position="sidebar")
-
 with st.sidebar:
     paths = get_paths()
+    case = cases.current()
+    if case is not None:
+        kind = "Live inference" if case.kind == "live" else "Precomputed demo"
+        ui.html_(f'<div class="rx-side"><div class="t">Open case</div><div class="r"><b>{ui.esc(case.title)}</b></div>'
+                 f'<div class="r">{kind} · {len(case.views)} view(s)</div></div>')
     try:
-        rr = art.run_record(paths)
         sha, ok = art.frozen_sha_matches(paths)
-        run = rr["runs"][-1] if isinstance(rr.get("runs"), list) and rr["runs"] else rr
-        st.markdown(
-            f'<div class="rad-disclaimer"><b>Run</b> <code>{ui.esc(paths.run)}</code><br>'
-            f'Test evaluated once: {ui.esc(str(run.get("timestamp", run.get("time", "")))[:19])}<br>'
-            f'Frozen config <code>{sha[:12]}…</code> {ui.badge("hash OK" if ok else "hash mismatch", "ok" if ok else "bad")}</div>',
-            unsafe_allow_html=True)
-    except (art.ArtifactMissing, KeyError):
-        st.caption("Run record not found.")
-    st.markdown(f'<div class="rad-disclaimer">⚕︎ {ui.DISCLAIMER}</div>', unsafe_allow_html=True)
+        ui.html_('<div class="rx-side"><div class="t">System</div>'
+                 f'<div class="r">Model config <span>{ui.badge("verified" if ok else "mismatch", "ok" if ok else "bad", "check" if ok else "x")}</span></div>'
+                 f'<div class="r">Build <code>{sha[:10]}</code></div></div>')
+    except art.ArtifactMissing:
+        pass
+    ui.html_(f'<div class="rx-legal">{ui.DISCLAIMER}</div>')
 
 nav.run()

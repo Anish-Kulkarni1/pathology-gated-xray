@@ -79,18 +79,18 @@ src/vision/         frozen BiomedCLIP wrapper, cached embedding extraction, view
 src/retrieval/      FAISS index, Retriever API, gating (C1/C2/A/B), baselines (B1–B3, oracle@K), mismatch injection
 src/evaluation/     per-study sufficient statistics, metrics, BLEU/ROUGE-L, bootstrap, plots
 experiments/        s00…s09 stage scripts + run_all.py
-app/                RAD-AI Streamlit dashboard (rad_ai.py, views/, radai/ read-only data layer); reads results/ and the private cache, never writes
+app/                RAD-AI Streamlit app (rad_ai.py, views/, radai/ data layer + case model); reads results/ and the private cache, never writes
 notebooks/          colab_pipeline.ipynb (one-click)
-tests/              118 CPU tests (synthetic data + committed aggregate results), including dashboard tests
+tests/              123 CPU tests (synthetic data + committed aggregate results), including app tests
 reports/            metrics definitions, protocol, limitations, error analysis, data licence, figures/
 results/full/       aggregate CSV/JSON results of the test run + auto-generated RESULTS.md (no report text, no per-study rows)
 annotations/        manual-validation instructions (the CSV itself lives on Drive)
-scripts/            check_no_data.py (refuses dataset files / report text in git)
+scripts/            check_no_data.py (refuses dataset files / report text in git), export_demo_images.py (private demo images)
 ```
 
-## RAD-AI dashboard
+## RAD-AI app
 
-An interactive Streamlit front end for the saved results. It is **an academic research prototype, not a medical device**, and must not be used for diagnosis or patient care.
+**RAD-AI: Intelligent Chest X-ray Report Retrieval** is a Streamlit product built on the frozen pipeline. It is **an academic research prototype, not a medical device**, and must not be used for diagnosis or patient care.
 
 ```bash
 pip install -r requirements.txt
@@ -100,25 +100,44 @@ pip install -r requirements.txt
 streamlit run app/rad_ai.py
 ```
 
-| Page | What it shows | Needs |
+The workflow is **Home → New Analysis → Retrieval Results**. Analysing a study runs naive and pathology-gated retrieval straight away, and every gate decision comes with the exact rule and probability behind it.
+
+| Page | What it does | Needs |
 |---|---|---|
-| Research Dashboard | Headline metrics with 95% CIs, paired differences, per-label F1, BLEU/ROUGE-L (with R2Gen context), dataset and classifier summaries | `results/full/` (committed) |
-| X-ray Analysis | Upload one study (frontal and/or lateral views): frozen BiomedCLIP embedding → saved logistic regressions → 14 probabilities, with an out-of-distribution check | private artifacts (below) + BiomedCLIP weights (~800 MB, downloaded from the HF Hub on first use) |
-| Retrieval Demonstration | Top-K TRAIN candidates for a validation study or your upload; why each was accepted, rejected or re-ranked; abstention | private artifacts |
-| Stress Testing | 0 / 25 / 50% injected mismatches, coverage vs hallucination, validation sweep, oracle headroom | `results/full/` |
-| Methodology | Pipeline, protocol, frozen configuration (hash-checked), metric definitions, limitations, post-run audit | repo files |
+| Home | Start an analysis, open a demo case, system readiness, performance summary | — |
+| New Analysis | Upload 1–4 views of one study (validated; replace/remove; projection per view). **Analyse study** runs frozen BiomedCLIP → per-projection aggregation → the saved classifier → 14 probabilities, then retrieval. Includes an out-of-distribution check | private artifacts + BiomedCLIP weights (~800 MB, from the HF Hub on first use) |
+| Retrieval Results | Study, predicted signals, naive top report vs gated output, every candidate with similarity, compatibility (✓/✗ per finding) and the exact rejection reason, abstention, and (for demo cases) the outcome against the radiologist's report | private artifacts |
+| Recent Cases | Cases opened this session (memory only), plus the demonstration library | private artifacts |
+| Performance | Frozen test results with 95% CIs: naive vs gated, contradictions, coverage/abstention, 0/25/50% mismatch injection, all conditions, per-label F1, classifier AUROC, validation search, dataset | `results/full/` (committed) |
+| About | Pipeline, model card, gate rules, frozen build hash, limitations, research documents | repo files |
 
-**Every number on screen is read from a saved file**, and each section names its source path. Nothing is recomputed, estimated or illustrative. Test studies are never queried by the app.
+**Demo cases are genuine.** "Load demo case" opens one of 12 validation studies, picked automatically to show each gate behaviour (mismatch rejected and re-selected, mismatch rejected with abstention, compatible report accepted). Each one uses its cached BiomedCLIP embedding and the probabilities the pipeline saved (`probs/val_probs.npy`). Retrieval and gating run live through the pipeline's own code. Demo cases are labelled *precomputed*, uploads *live inference*. Test studies are never used.
 
-**Live inference is gated.** The X-ray Analysis page runs only if the classifier's sha256 matches the frozen config *and* it reproduces the saved validation probabilities (max |Δ| < 1e-6). The encoder runs in a separate process, which re-checks that it is frozen and outputs 512-d vectors. If any check fails the page refuses to predict and says why.
+**Search depth.** *Evaluated · K = 1* is the frozen configuration that was tested. *Extended · K = 5* lets the gate move down the candidate list; it was only evaluated on validation, and the app says so whenever it is selected.
 
-**Private artifacts** are dataset-derived and never committed. The app reads them from `cache/real/` (override with `RADAI_PRIVATE_DIR=/path`), laid out as the pipeline's cache: `emb/{train_image,train_text,val_image}.npy`, `splits/{train,val}_uids.txt`, `labels/{train,val}_labels.parquet`, `models/classifier.pkl`, `probs/val_probs.npy` and, optionally, `data/studies.parquet` for report text. Copy them from `MyDrive/pgx/cache/` after a Colab run. Without them the results pages still work.
+**Every number on screen is read from a saved file.** Nothing is recomputed, estimated or illustrative. **Live inference is gated:** it runs only if the classifier's sha256 matches the frozen config *and* it reproduces the saved validation probabilities (max |Δ| < 1e-6). The encoder runs in a separate process, which re-checks that it is frozen. If any check fails, the app shows why and makes no predictions.
 
-| Research Dashboard | Stress Testing | X-ray Analysis |
-|---|---|---|
-| ![Research dashboard](reports/figures/app/dashboard.jpg) | ![Stress testing](reports/figures/app/stress_testing.jpg) | ![X-ray analysis](reports/figures/app/xray_analysis.jpg) |
+**Private artifacts** are dataset-derived and never committed. The app reads them from `cache/real/` (override with `RADAI_PRIVATE_DIR=/path`), laid out as the pipeline's cache:
+- `emb/{train_image,train_text,val_image}.npy`
+- `splits/{train,val}_uids.txt`
+- `labels/{train,val}_labels.parquet`
+- `models/classifier.pkl`
+- `probs/val_probs.npy`
+- `data/studies.parquet` (report text and image filenames)
 
-Screenshots contain aggregate results only; the retrieval page is not pictured because it shows per-study labels.
+Copy them from `MyDrive/pgx/cache/` after a Colab run. Without them, Performance and About still work and the other pages explain what is missing.
+
+**Study images** are not bundled. To show X-rays for demo cases, export downsized copies into the private cache once, straight from the Kaggle archive (test images are never exported):
+
+```bash
+python scripts/export_demo_images.py --archive /path/to/archive.zip --private cache/real --splits val
+```
+
+| Performance | About |
+|---|---|
+| ![Performance](reports/figures/app/performance.jpg) | ![About](reports/figures/app/about.jpg) |
+
+Screenshots show aggregate results only. Pages with per-study images, labels or report text are not pictured.
 
 ## Dataset setup
 
@@ -169,10 +188,10 @@ All are listed in [`requirements.txt`](requirements.txt) (Python ≥ 3.10):
 | Retrieval | faiss-cpu | exact inner-product search |
 | Encoder | torch, open_clip_torch, transformers, pillow | loading frozen BiomedCLIP from the HF Hub (weights are not committed) |
 | Metrics | pycocoevalcap | BLEU-1..4, ROUGE-L |
-| Dashboard | streamlit, plotly | RAD-AI app |
-| Tests | pytest | unit, integration and dashboard tests |
+| App | streamlit, plotly | RAD-AI app |
+| Tests | pytest | unit, integration and app tests |
 
-**macOS note:** torch and faiss both bundle OpenMP. The pipeline never loads both in one process, because torch is imported only by the embedding stage (the dashboard likewise runs the encoder in a subprocess). If you combine them in your own scripts and hit `OMP: Error #15`, run the embedding stage separately.
+**macOS note:** torch and faiss both bundle OpenMP. The pipeline never loads both in one process, because torch is imported only by the embedding stage (the app likewise runs the encoder in a subprocess). If you combine them in your own scripts and hit `OMP: Error #15`, run the embedding stage separately.
 
 ### Scientific safeguards built into the code
 
