@@ -1,0 +1,43 @@
+# --- Dataset & derived per-study artifacts (CC BY-NC-ND 4.0: never redistribute) ---
+data/
+cache/
+*.npy
+*.npz
+*.faiss
+*.parquet
+*.png.zip
+*.zip
+annotations/*.csv
+results/**/per_study*
+results/**/splits*
+results/**/*_uids*
+results/smoke/
+
+# Model weights / HF cache
+*.pt
+*.pth
+*.bin
+*.safetensors
+hf_cache/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+.ipynb_checkpoints/
+
+# OS / editors
+.DS_Store
+.idea/
+.vscode/
+dist/
+
+# Trained model pickles (dataset-derived)
+*.pkl
+
+# Local tool settings
+.claude/

@@ -1,0 +1,16 @@
+{
+  "cache_key": "c65476d0acea49c5",
+  "reused": false,
+  "text_truncation": {
+    "n": 3826,
+    "truncated": 2,
+    "truncation_rate": 0.0005227391531625719,
+    "max_tokens": 292,
+    "median_tokens": 48.0
+  },
+  "device": "cuda",
+  "dim": 512,
+  "val_studies_with_near_duplicate_train_image": 3,
+  "near_duplicate_threshold": 0.99,
+  "n_views": 7426
+}

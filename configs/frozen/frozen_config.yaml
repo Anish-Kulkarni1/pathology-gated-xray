@@ -1,0 +1,112 @@
+frozen_from: /content/pathology-gated-xray/configs/default.yaml
+run_name: full
+seed: 42
+retrieval:
+  design: image_to_image
+  fused_lambda: null
+  selection_rule: max val clinical micro-F1 (14 labels) of top-1 report; tie-break
+    ROUGE-L
+k_max: 20
+active_labels:
+- Enlarged Cardiomediastinum
+- Cardiomegaly
+- Lung Opacity
+- Lung Lesion
+- Edema
+- Consolidation
+- Pneumonia
+- Pleural Effusion
+- Fracture
+reliability_weights:
+  No Finding: 0.4286607008948655
+  Enlarged Cardiomediastinum: 0.9578947368421054
+  Cardiomegaly: 0.8892271662763467
+  Lung Opacity: 0.6248331108144192
+  Lung Lesion: 0.30759651307596503
+  Edema: 0.6958041958041958
+  Consolidation: 0.5568400770712911
+  Pneumonia: 0.7201646090534979
+  Atelectasis: 0.0
+  Pneumothorax: 0.0
+  Pleural Effusion: 0.5652816996100576
+  Pleural Other: 0.0
+  Fracture: 0.5250000000000001
+  Support Devices: 0.0
+gating:
+  unc_weight: 0.5
+  normal_weight: 1.0
+  zscore_eps: 1.0e-08
+conditions:
+  C2:
+    params:
+      k: 1
+      tau_pos: 0.4
+      tau_abn: 0.9
+    selection: primary rule
+    val:
+      coverage: 0.8623693379790941
+      micro_f1_14_ans: 0.49957228400342174
+      macro_f1_14_ans: 0.18284828911961964
+      halluc_U_study_rate_ans: 0.23232323232323232
+      halluc_X_study_rate_ans: 0.06060606060606061
+      halluc_U_finding_rate: 0.6946902654867256
+      halluc_strict_study_rate_ans: 0.24444444444444444
+      micro_f1_14_all: 0.46093133385951063
+  A:
+    params:
+      k: 1
+      theta: 2.8797967145141072
+      theta_quantile: 1.0
+    selection: primary rule
+    val:
+      coverage: 1.0
+      micro_f1_14_ans: 0.4612037708484409
+      macro_f1_14_ans: 0.17528236096344021
+      halluc_U_study_rate_ans: 0.27526132404181186
+      halluc_X_study_rate_ans: 0.09407665505226481
+      halluc_U_finding_rate: 0.7254901960784313
+      halluc_strict_study_rate_ans: 0.2874564459930314
+      micro_f1_14_all: 0.4612037708484409
+  B:
+    params:
+      k: 1
+      alpha: 0.0
+    selection: max val micro-F1
+    val:
+      coverage: 1.0
+      micro_f1_14_ans: 0.4612037708484409
+      macro_f1_14_ans: 0.17528236096344021
+      halluc_U_study_rate_ans: 0.27526132404181186
+      halluc_X_study_rate_ans: 0.09407665505226481
+      halluc_U_finding_rate: 0.7254901960784313
+      halluc_strict_study_rate_ans: 0.2874564459930314
+      micro_f1_14_all: 0.4612037708484409
+  C1:
+    params:
+      k: 1
+    selection: fixed
+    val:
+      coverage: 1.0
+      micro_f1_14_ans: 0.4612037708484409
+      macro_f1_14_ans: 0.17528236096344021
+      halluc_U_study_rate_ans: 0.27526132404181186
+      halluc_X_study_rate_ans: 0.09407665505226481
+      halluc_U_finding_rate: 0.7254901960784313
+      halluc_strict_study_rate_ans: 0.2874564459930314
+      micro_f1_14_all: 0.4612037708484409
+selection_rule:
+- 'Selection rule (fixed before looking at results):'
+- '  C2 and A: lowest val study-level unsupported-finding rate (answered) subject
+  to'
+- '            coverage >= tuning.min_coverage and micro-F1(14, answered) >= C1 micro-F1
+  - tuning.max_f1_drop.'
+- '            Fallback 1: highest coverage among configs that reduce the unsupported
+  rate vs C1.'
+- '            Fallback 2: highest coverage overall (documented as "no config reduced
+  hallucination").'
+- '  B:        highest val micro-F1 (14, answered); ties -> lower unsupported rate.'
+- The frozen configuration is written with a sha256 sidecar; the test stage refuses
+  to run without it.
+hashes:
+  classifier: 891a152de5a4abc4e1d9261778102618888ac96d0371b3d3d2c8c3f099ac1fe3
+  split_manifest: 3cfd809917efb166b3870d1125f97bca323d4024b39972b502b4fbd5dc297b78

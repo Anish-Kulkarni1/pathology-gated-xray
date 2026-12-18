@@ -1,0 +1,127 @@
+{
+  "source": "kaggle",
+  "manifest_code_version": "pre-0.4 (no version recorded)",
+  "seed": 42,
+  "exclusions": {
+    "raw_report_rows": 3851,
+    "raw_image_rows": 7466,
+    "excluded_empty_findings_and_impression": 25,
+    "excluded_no_image_on_disk": 0,
+    "excluded_orphan_image_rows": 0,
+    "excluded_listed_images_missing_on_disk": 0,
+    "excluded_image_files_not_in_projections_csv": 4,
+    "image_rows_of_excluded_studies": 40
+  },
+  "unlisted_image_files": [
+    {
+      "filename": "2084_IM-0715-1001-0002.dcm.png",
+      "size_bytes": 10464,
+      "uid_from_filename": "2084",
+      "uid_in_reports_csv": true,
+      "listed_images_for_that_uid": 2,
+      "byte_identical_to_listed": [],
+      "mapping_established": false,
+      "decision": "excluded",
+      "reason": "not listed in projections CSV: no projection (frontal/lateral) is recorded, so no valid study mapping"
+    },
+    {
+      "filename": "2084_IM-0715-2001-0001.dcm.png",
+      "size_bytes": 11682,
+      "uid_from_filename": "2084",
+      "uid_in_reports_csv": true,
+      "listed_images_for_that_uid": 2,
+      "byte_identical_to_listed": [],
+      "mapping_established": false,
+      "decision": "excluded",
+      "reason": "not listed in projections CSV: no projection (frontal/lateral) is recorded, so no valid study mapping"
+    },
+    {
+      "filename": "2560_IM-1064-4001.dcm.png",
+      "size_bytes": 1315578,
+      "uid_from_filename": "2560",
+      "uid_in_reports_csv": true,
+      "listed_images_for_that_uid": 3,
+      "byte_identical_to_listed": [],
+      "mapping_established": false,
+      "decision": "excluded",
+      "reason": "not listed in projections CSV: no projection (frontal/lateral) is recorded, so no valid study mapping"
+    },
+    {
+      "filename": "3809_IM-1919-1003002.dcm.png",
+      "size_bytes": 4765500,
+      "uid_from_filename": "3809",
+      "uid_in_reports_csv": true,
+      "listed_images_for_that_uid": 2,
+      "byte_identical_to_listed": [],
+      "mapping_established": false,
+      "decision": "excluded",
+      "reason": "not listed in projections CSV: no projection (frontal/lateral) is recorded, so no valid study mapping"
+    }
+  ],
+  "usable_studies": 3826,
+  "usable_images": 7426,
+  "split_counts": {
+    "train": 2678,
+    "val": 574,
+    "test": 574
+  },
+  "view_structure_by_split": {
+    "train": {
+      "studies": 2678,
+      "images": 5198,
+      "frontal_and_lateral": 2365,
+      "frontal_only": 208,
+      "lateral_only": 105,
+      "repeated_same_projection": 145
+    },
+    "val": {
+      "studies": 574,
+      "images": 1097,
+      "frontal_and_lateral": 493,
+      "frontal_only": 51,
+      "lateral_only": 30,
+      "repeated_same_projection": 29
+    },
+    "test": {
+      "studies": 574,
+      "images": 1131,
+      "frontal_and_lateral": 518,
+      "frontal_only": 31,
+      "lateral_only": 25,
+      "repeated_same_projection": 34
+    }
+  },
+  "val_reports_with_exact_duplicate_text_in_train": 132,
+  "patient_id_column_present": false,
+  "identifier_like_columns": [
+    "uid"
+  ],
+  "sealing": {
+    "train_labels_present": true,
+    "val_labels_present": true,
+    "test_labels_in_sealed_cache": true,
+    "test_labels_outside_sealed_cache": false
+  },
+  "consistency_checks": {
+    "usable_studies: inspection == loader": true,
+    "empty reports: inspection == loader": true,
+    "unlisted files: count == listed names": true,
+    "split counts sum to usable studies": true,
+    "split counts match manifest": true,
+    "splits are disjoint": true,
+    "studies table matches split uids": true,
+    "unlisted files not used by any study": true,
+    "images per split sum to loaded views": true,
+    "annotation template has no test studies": true,
+    "test labels only in sealed cache": true
+  },
+  "annotation_template": {
+    "exists": true,
+    "rows": 50,
+    "groups": {
+      "S": 35,
+      "E": 15
+    },
+    "test_uids_in_template": 0
+  }
+}

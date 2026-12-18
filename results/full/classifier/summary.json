@@ -1,0 +1,16 @@
+{
+  "model_sha256": "891a152de5a4abc4e1d9261778102618888ac96d0371b3d3d2c8c3f099ac1fe3",
+  "target_mode": "masked",
+  "active_labels": [
+    "Enlarged Cardiomediastinum",
+    "Cardiomegaly",
+    "Lung Opacity",
+    "Lung Lesion",
+    "Edema",
+    "Consolidation",
+    "Pneumonia",
+    "Pleural Effusion",
+    "Fracture"
+  ],
+  "n_trained": 11
+}

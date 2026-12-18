@@ -1,0 +1,22 @@
+{
+  "n_studies": 32,
+  "n_views": 64,
+  "device": "cuda",
+  "torch": "2.14.1+cu130",
+  "image_dim": 512,
+  "text_dim": 512,
+  "image_unit_norm_max_dev": 5.960464477539063e-08,
+  "study_unit_norm_max_dev": 1.1920928955078125e-07,
+  "determinism_max_abs_diff": 0.0,
+  "cache_roundtrip_max_abs_diff": 0.0,
+  "frozen_ok": true,
+  "text_truncation": {
+    "n": 32,
+    "truncated": 0,
+    "truncation_rate": 0.0,
+    "max_tokens": 146,
+    "median_tokens": 43.5
+  },
+  "mean_matched_image_text_cosine": 0.40245580673217773,
+  "passed": true
+}

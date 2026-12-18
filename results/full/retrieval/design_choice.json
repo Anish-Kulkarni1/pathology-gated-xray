@@ -1,0 +1,5 @@
+{
+  "design": "image_to_image",
+  "fused_lambda": null,
+  "selection_rule": "max val clinical micro-F1 (14 labels) of top-1 report; tie-break ROUGE-L"
+}

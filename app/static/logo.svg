@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="220" height="48" viewBox="0 0 220 48">
+  <defs><radialGradient id="g" cx="30%" cy="30%" r="80%"><stop offset="0" stop-color="#5aa8ff"/><stop offset="0.75" stop-color="#1f5fbf"/></radialGradient></defs>
+  <rect x="2" y="5" width="38" height="38" rx="10" fill="url(#g)"/>
+  <path d="M13 34V14h8.5a6 6 0 0 1 1.2 11.9L28 34h-4.6l-4.8-7.8H17V34z M17 22.6h4.3a2.6 2.6 0 0 0 0-5.2H17z" fill="#fff"/>
+  <text x="52" y="25" font-family="Inter,Helvetica,Arial,sans-serif" font-size="20" font-weight="750" fill="#e6edf7">RAD-AI</text>
+  <text x="52" y="40" font-family="Inter,Helvetica,Arial,sans-serif" font-size="8.2" letter-spacing="0.9" fill="#6f819b">PATHOLOGY-GATED RETRIEVAL</text>
+</svg>

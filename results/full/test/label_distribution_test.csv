@@ -1,0 +1,15 @@
+label,POS,NEG,UNC,UNM,rare_flag
+No Finding,338,230,0,6,False
+Enlarged Cardiomediastinum,2,305,0,267,True
+Cardiomegaly,45,290,11,228,False
+Lung Opacity,82,319,5,168,False
+Lung Lesion,72,25,4,473,False
+Edema,9,48,7,510,True
+Consolidation,6,173,0,395,True
+Pneumonia,7,23,8,536,True
+Atelectasis,51,1,17,505,False
+Pneumothorax,13,365,0,196,False
+Pleural Effusion,33,392,4,145,False
+Pleural Other,5,0,2,567,True
+Fracture,18,16,2,538,False
+Support Devices,26,0,0,548,False

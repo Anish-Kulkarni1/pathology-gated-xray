@@ -1,0 +1,15 @@
+label,support,tp,fp,fn,precision,recall,f1,unsupported_outputs
+No Finding,338,338,236,0,0.5888501742160279,1.0,0.7412280701754386,
+Enlarged Cardiomediastinum,2,0,0,2,,0.0,0.0,0.0
+Cardiomegaly,45,0,0,45,,0.0,0.0,0.0
+Lung Opacity,82,0,0,82,,0.0,0.0,0.0
+Lung Lesion,72,0,0,72,,0.0,0.0,0.0
+Edema,9,0,0,9,,0.0,0.0,0.0
+Consolidation,6,0,0,6,,0.0,0.0,0.0
+Pneumonia,7,0,0,7,,0.0,0.0,0.0
+Atelectasis,51,0,0,51,,0.0,0.0,0.0
+Pneumothorax,13,0,0,13,,0.0,0.0,0.0
+Pleural Effusion,33,0,0,33,,0.0,0.0,0.0
+Pleural Other,5,0,0,5,,0.0,0.0,0.0
+Fracture,18,0,0,18,,0.0,0.0,0.0
+Support Devices,26,0,0,26,,0.0,0.0,0.0

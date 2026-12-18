@@ -1,0 +1,10 @@
+{
+  "design": "image_to_image",
+  "library_size": 2678,
+  "n_train_split": 2678,
+  "library_equals_train_split": true,
+  "faiss_ntotal_text": null,
+  "faiss_ntotal_image": 2678,
+  "val_or_test_uids_in_library": 0,
+  "n_held_out_checked": 1148
+}

@@ -1,0 +1,76 @@
+# Default configuration for the full IU X-Ray (Kaggle release) pipeline.
+# Paths may be overridden with environment variables PGX_DATA_ROOT / PGX_CACHE_DIR / PGX_RESULTS_DIR.
+
+run_name: full
+seed: 42
+
+paths:
+  # Root of the unzipped Kaggle "Chest X-rays (Indiana University)" release.
+  data_root: data/iu_xray
+  reports_csv: indiana_reports.csv
+  projections_csv: indiana_projections.csv
+  images_dir: images/images_normalized
+  cache_dir: cache
+  results_dir: results
+  reports_dir: reports
+  frozen_config: configs/frozen/frozen_config.yaml
+
+data:
+  source: kaggle            # kaggle | synthetic
+  text_fields: [findings, impression]
+  split_ratios: {train: 0.70, val: 0.15, test: 0.15}
+  near_duplicate_cosine: 0.99
+  drop_orphan_images: true   # image rows whose uid has no report are dropped and counted
+
+labeler:
+  negation_window: 10       # max tokens of negation/uncertainty scope
+  rare_prevalence: 0.05     # threshold used for the enriched annotation sample
+
+annotation:
+  n_uniform: 35
+  n_enriched: 15
+  min_support_for_f1: 3
+
+embeddings:
+  source: biomedclip        # biomedclip | synthetic | cached
+  model_id: hf-hub:microsoft/BiomedCLIP-PubMedBERT_256-vit_base_patch16_224
+  context_length: 256
+  batch_size: 64
+  num_workers: 2
+  device: auto              # auto | cuda | cpu
+  synthetic_dim: 512
+
+classifier:
+  C_grid: [0.001, 0.01, 0.1, 1.0]   # on standardised features; selected per label by val log-loss
+  max_iter: 2000
+  min_pos: 10
+  min_neg: 10
+  min_val_auroc: 0.65
+  target_mode: masked       # masked (primary) | unm_as_neg (sensitivity)
+
+retrieval:
+  designs: [image_to_text, image_to_image, fused]
+  fused_lambdas: [0.25, 0.5, 0.75]
+  k_max: 20
+
+gating:
+  unc_weight: 0.5           # fixed design constant used by contradiction score (A)
+  normal_weight: 1.0
+  zscore_eps: 1.0e-8
+
+tuning:
+  k_grid: [1, 3, 5, 10, 20]
+  tau_pos_grid: [0.05, 0.1, 0.2, 0.3, 0.4]
+  tau_abn_grid: [0.5, 0.6, 0.7, 0.8, 0.9]
+  theta_quantiles: [0.5, 0.75, 0.9, 0.95, 1.0]
+  alpha_grid: [0.0, 0.25, 0.5, 0.75, 1.0]
+  min_coverage: 0.8
+  max_f1_drop: 0.02
+
+injection:
+  rates: [0.0, 0.25, 0.5]
+
+evaluation:
+  bootstrap_reps: 1000
+  ci: 0.95
+  rare_label_min_support: 10
