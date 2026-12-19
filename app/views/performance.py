@@ -88,7 +88,12 @@ with tabs[1]:
             ui.kpi("Unsupported @ 50% · gated", f"{r['C2'].halluc_U_study_rate_ans:.3f}",
                    ci=f"95% CI [{r['C2'].halluc_U_study_rate_ans_lo:.3f}, {r['C2'].halluc_U_study_rate_ans_hi:.3f}]", ic="shield", accent=True)
         with k2[2]:
-            ui.kpi("Planted reports rejected", f"{r['C2'].injected_candidate_rejected_rate:.1%}", ci="by the gate, at 50% injection", ic="ban")
+            g, n = r["C2"], int(r["C2"].n_corrupted)
+            q = inj[(inj.rate == 0.25) & (inj.condition == "C2")]
+            q25 = f" · at 25%: {q.injected_candidate_rejected_rate.iloc[0]:.1%}" if len(q) else ""
+            ui.kpi("Planted reports rejected @ 50%", f"{g.injected_candidate_rejected_rate:.1%}",
+                   ci=f"{round(g.injected_candidate_rejected_rate * n)} of {n} planted rank-1 reports; "
+                      f"{g.injected_report_returned_rate:.1%} were returned{q25}", ic="ban")
         with k2[3]:
             ui.kpi("Coverage @ 50% · gated", f"{r['C2'].coverage:.1%}", ci="the cost of rejecting", ic="gauge")
         st.write("")
