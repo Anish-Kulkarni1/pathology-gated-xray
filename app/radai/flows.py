@@ -1,4 +1,4 @@
-"""Navigation and actions shared by several pages (open a demo case, go to results)."""
+"""Navigation and shared actions (open a sample study, move between pages)."""
 
 from __future__ import annotations
 
@@ -8,10 +8,9 @@ from . import artifacts as art, cases, ui
 from .paths import Paths
 
 PAGE = {
-    "home": "views/home.py",
     "analysis": "views/analysis.py",
-    "recent": "views/recent.py",
     "results": "views/results.py",
+    "report": "views/report.py",
     "performance": "views/performance.py",
     "about": "views/about.py",
 }
@@ -23,20 +22,13 @@ def demo_views(p: Paths, uid: str) -> list[cases.View]:
             for fn, proj, path in art.study_views(p, uid, meta)]
 
 
-def open_demo(p: Paths, item: dict | None = None) -> bool:
-    """Open a genuine precomputed validation case; with no item, cycle through the featured ones."""
+def open_demo(p: Paths, item: dict) -> bool:
+    """Open a genuine validation study with its saved predictions (labelled as a sample, not live)."""
     eng, err = ui.engine_or_none(p)
     if eng is None:
-        st.session_state["rx_flash"] = f"Demo cases need the private experiment cache ({err})."
+        st.session_state["rx_flash"] = f"Sample studies need the private experiment cache ({err})."
         return False
-    probs, cat = ui.r_catalog(p)
-    if not cat:
-        st.session_state["rx_flash"] = "No demonstration cases could be built from the validation split."
-        return False
-    if item is None:
-        i = st.session_state.get("rx_demo_i", 0)
-        item = cat[i % len(cat)]
-        st.session_state["rx_demo_i"] = i + 1
+    probs, _ = ui.r_catalog(p)
     cases.open_case(cases.demo_case(eng, probs, item, demo_views(p, item["uid"])))
     return True
 

@@ -225,27 +225,179 @@ def _run_page(name: str, env: dict | None = None, monkeypatch=None):
     return at
 
 
+PAGES = ["analysis", "results", "report", "performance", "about"]
+
+
 @needs_full
-@pytest.mark.parametrize("page", ["home", "analysis", "recent", "results", "performance", "about"])
+@pytest.mark.parametrize("page", PAGES)
 def test_every_page_renders_without_private_cache(page, tmp_path, monkeypatch):
-    """With no private cache every page must still render, with an explanatory state instead of a crash."""
+    """With no private cache every page still renders, with an explanatory state instead of a crash."""
     at = _run_page(page, {"RADAI_PRIVATE_DIR": str(tmp_path)}, monkeypatch)
     assert not at.exception, at.exception
 
 
+def test_navigation_lists_exactly_the_product_pages():
+    src = (APP / "rad_ai.py").read_text()
+    assert re.findall(r'V / "(\w+)\.py"', src) == PAGES
+    assert all((APP / "views" / f"{p}.py").is_file() for p in PAGES)
+
+
 @needs_full
-def test_analysis_page_refuses_without_verified_artifacts(tmp_path, monkeypatch):
+def test_analysis_page_offers_upload_and_refuses_unverified_inference(tmp_path, monkeypatch):
     at = _run_page("analysis", {"RADAI_PRIVATE_DIR": str(tmp_path)}, monkeypatch)
     assert not at.exception
-    assert any("Live inference is disabled" in m.value for m in at.markdown)
-    assert all(not b.label.startswith("Analyse") or b.disabled for b in at.button)
+    assert "Chest X-ray Analysis" in " ".join(m.value for m in at.markdown)
+    assert any("Live analysis is unavailable" in m.value for m in at.markdown)
 
 
 @needs_full
-def test_results_page_without_case_offers_next_steps(tmp_path, monkeypatch):
-    at = _run_page("results", {"RADAI_PRIVATE_DIR": str(tmp_path)}, monkeypatch)
-    assert any("No case open" in m.value for m in at.markdown)
-    assert {"New analysis", "Load demo case"} <= {b.label for b in at.button}
+@pytest.mark.parametrize("page", ["results", "report"])
+def test_pages_without_a_study_point_to_analysis(page, tmp_path, monkeypatch):
+    at = _run_page(page, {"RADAI_PRIVATE_DIR": str(tmp_path)}, monkeypatch)
+    assert any("No study analysed yet" in m.value for m in at.markdown)
+    assert "Go to Analysis" in {b.label for b in at.button}
+
+
+# --- upload validation and the analysis service --------------------------------------------------------
+def _img(fmt: str = "PNG", size=(256, 240), color=100) -> bytes:
+    import io
+
+    from PIL import Image
+
+    b = io.BytesIO()
+    Image.new("L", size, color).save(b, fmt)
+    return b.getvalue()
+
+
+def test_validate_image_accepts_png_and_jpeg_and_assigns_projections():
+    from radai import service
+
+    views: list[dict] = []
+    views.append(service.validate_image("a.png", _img("PNG"), views))
+    views.append(service.validate_image("b.jpg", _img("JPEG", color=30), views))
+    assert [v["projection"] for v in views] == ["Frontal", "Lateral"]
+    assert views[0]["format"] == "PNG" and views[1]["format"] == "JPEG" and views[0]["w"] == 256
+
+
+@pytest.mark.parametrize("name,data,why", [
+    ("empty.png", b"", "empty"),
+    ("notes.png", b"this is not an image", "not a readable image"),
+    ("tiny.png", _img(size=(64, 64)), "too small"),
+    ("anim.gif", _img("GIF"), "not supported"),
+])
+def test_validate_image_rejects_bad_files_with_a_reason(name, data, why):
+    from radai import service
+
+    with pytest.raises(service.ImageRejected, match=why):
+        service.validate_image(name, data, [])
+
+
+def test_validate_image_rejects_duplicates_and_too_many_views():
+    from radai import service
+
+    v = [service.validate_image("a.png", _img(), [])]
+    with pytest.raises(service.ImageRejected, match="already in the study"):
+        service.validate_image("copy.png", _img(), v)
+    full = [{"sha": str(i), "projection": "Frontal"} for i in range(service.MAX_VIEWS)]
+    with pytest.raises(service.ImageRejected, match="at most"):
+        service.validate_image("e.png", _img(color=7), full)
+
+
+def test_analyse_calls_the_encoder_then_the_classifier_without_altering_outputs():
+    from radai import service
+    from radai.inference import EncodedStudy
+
+    calls = []
+    emb = np.linspace(-1, 1, 32).astype(np.float32)
+    emb /= np.linalg.norm(emb)
+
+    def fake_encode(paths_, views):
+        calls.append(views)
+        return EncodedStudy(emb, np.stack([emb, emb]), {"dim": 32, "frozen_ok": True, "n_views": 2, "study_norm": 1.0})
+
+    clf = FakeClassifier(32)
+    views = [service.validate_image("f.png", _img(), [])]
+    views.append(service.validate_image("l.png", _img(color=9), views))
+    case = service.analyse(paths(), clf, views, encode=fake_encode)
+    assert [(n, p) for _, n, p in calls[0]] == [("f.png", "Frontal"), ("l.png", "Lateral")]   # bytes, name, projection
+    np.testing.assert_array_equal(case.probs, clf.predict_proba(emb[None, :])[0])
+    assert case.kind == "live" and np.array_equal(case.emb, emb) and case.meta["encode_s"] >= 0
+    with pytest.raises(service.ImageRejected):
+        service.analyse(paths(), clf, [], encode=fake_encode)
+
+
+def test_signals_follow_the_frozen_gate_thresholds():
+    from radai import service
+
+    s = {x.label: x for x in service.signals({"A": 0.95, "B": 0.5, "C": 0.1, "D": float("nan")}, {"A", "B"}, 0.4, 0.9)}
+    assert (s["A"].level, s["B"].level, s["C"].level, s["D"].level) == ("likely", "uncertain", "unlikely", "not_assessed")
+    assert s["A"].gate and not s["C"].gate and s["D"].p is None
+    order = [x.label for x in service.signals({"A": 0.2, "B": 0.7, "D": float("nan")}, set(), 0.4, 0.9)]
+    assert order == ["B", "A", "D"]
+
+
+@needs_full
+def test_decisions_cover_accepted_reselected_and_abstained_and_match_the_gate(private):
+    """Every verdict and explanation is derived from the pipeline's own gate decision."""
+    from radai import service
+    from radai.retrieval_demo import DemoEngine, Settings
+
+    root, clf = private
+    eng = DemoEngine(paths(root), clf)
+    active = set(eng.frozen["active_labels"])
+    seen = set()
+    rng = np.random.default_rng(3)
+    for t in range(120):
+        s = Settings(k=int(rng.integers(1, 6)), tau_pos=float(rng.uniform(0, .8)), tau_abn=float(rng.uniform(.3, 1)),
+                     alpha=0.0, theta=None, frozen=False)
+        uid = eng.val_uids[t % len(eng.val_uids)]
+        res = eng.run(eng.val_emb[eng.val_uids.index(uid)], s, val_uid=uid)
+        d = service.decide(res, active)
+        seen.add(d.verdict)
+        j = res.chosen["C2"]
+        assert d.verdict == ("abstained" if j < 0 else "accepted" if j == res.chosen["C1"] else "reselected")
+        if d.gated is not None:
+            assert not d.gated.candidate.rejected and not d.gated.contradict and d.gated.status == "selected"
+        else:
+            assert all(c.rejected for c in res.candidates) and len(d.rejected) == len(res.candidates)
+        for a in d.rejected:
+            assert a.candidate.rejected and a.reasons
+        for j2 in range(len(res.candidates)):
+            a = service.assess(res, j2, active)
+            assert bool(a.reasons) == a.candidate.rejected
+            assert {x for x, _ in a.contradict} == {x for x, _ in a.candidate.rule1}
+    assert seen == {"accepted", "reselected", "abstained"}
+
+
+@needs_full
+@pytest.mark.parametrize("page", ["results", "report"])
+def test_result_pages_render_an_open_case(page, private, monkeypatch):
+    from streamlit.testing.v1 import AppTest
+
+    from radai import cases
+    from radai.retrieval_demo import DemoEngine
+
+    root, clf = private
+    monkeypatch.setenv("RADAI_PRIVATE_DIR", str(root))
+    import radai.ui as ui_mod
+
+    monkeypatch.setattr(ui_mod, "engine_or_none", lambda p: (DemoEngine(p, clf), None))
+    eng = DemoEngine(paths(root), clf)
+    for i in range(len(eng.val_uids)):
+        case = cases.Case(kind="demo", title=f"Validation study v{i}", emb=eng.val_emb[i], probs=eng.val_probs[i], views=[],
+                          val_uid=eng.val_uids[i])
+        at = AppTest.from_file(str(APP / "views" / f"{page}.py"), default_timeout=120)
+        at.session_state["rx_case"] = case
+        at.run()
+        assert not at.exception, at.exception
+        text = " ".join(m.value for m in at.markdown)
+        r = cases.run(eng, case)
+        if page == "results":
+            assert "Pathology predictions" in text and "Naive retrieval" in text
+        elif r.chosen["C2"] < 0:
+            assert "No report selected" in text
+        else:
+            assert f"historical report #{r.candidates[r.chosen['C2']].uid}" in text
 
 
 @needs_full
@@ -270,23 +422,12 @@ def test_demo_catalog_uses_only_real_validation_studies_and_matches_decisions(pr
             assert case.depth == 5 and r.chosen["C2"] > 0 and r.candidates[0].rejected
 
 
-@needs_full
-def test_results_page_explains_an_open_demo_case(private, monkeypatch):
-    from streamlit.testing.v1 import AppTest
+def test_research_outputs_are_unchanged_by_the_app():
+    """The app is presentation only: frozen config, results and research code match the last commit."""
+    import subprocess
 
-    from radai import cases
-    from radai.retrieval_demo import DemoEngine
-
-    root, clf = private
-    monkeypatch.setenv("RADAI_PRIVATE_DIR", str(root))
-    import radai.ui as ui_mod
-
-    monkeypatch.setattr(ui_mod, "engine_or_none", lambda p: (DemoEngine(p, clf), None))
-    eng = DemoEngine(paths(root), clf)
-    case = cases.Case(kind="demo", title="Validation study v0", emb=eng.val_emb[0], probs=eng.val_probs[0], views=[], val_uid="v0")
-    at = AppTest.from_file(str(APP / "views" / "results.py"), default_timeout=120)
-    at.session_state["rx_case"] = case
-    at.run()
-    assert not at.exception, at.exception
-    text = " ".join(m.value for m in at.markdown)
-    assert "Candidate ranking" in text and ("Abstained" in text or "selected" in text or "accepted" in text)
+    r = subprocess.run(["git", "status", "--porcelain", "--", "results", "configs", "src", "experiments"],
+                       cwd=REPO, capture_output=True, text=True)
+    if r.returncode != 0:
+        pytest.skip("not a git checkout")
+    assert r.stdout.strip() == "", r.stdout

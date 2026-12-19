@@ -100,20 +100,19 @@ pip install -r requirements.txt
 streamlit run app/rad_ai.py
 ```
 
-The workflow is **Home → New Analysis → Retrieval Results**. Analysing a study runs naive and pathology-gated retrieval straight away, and every gate decision comes with the exact rule and probability behind it.
+The workflow is **Analysis → Results → Report**: upload an X-ray, analyse it, compare naive and gated retrieval, then open the selected report and see why the gate accepted, re-selected or abstained. The navigation keeps the current study, so moving between pages loses nothing.
 
 | Page | What it does | Needs |
 |---|---|---|
-| Home | Start an analysis, open a demo case, system readiness, performance summary | — |
-| New Analysis | Upload 1–4 views of one study (validated; replace/remove; projection per view). **Analyse study** runs frozen BiomedCLIP → per-projection aggregation → the saved classifier → 14 probabilities, then retrieval. Includes an out-of-distribution check | private artifacts + BiomedCLIP weights (~800 MB, from the HF Hub on first use) |
-| Retrieval Results | Study, predicted signals, naive top report vs gated output, every candidate with similarity, compatibility (✓/✗ per finding) and the exact rejection reason, abstention, and (for demo cases) the outcome against the radiologist's report | private artifacts |
-| Recent Cases | Cases opened this session (memory only), plus the demonstration library | private artifacts |
-| Performance | Frozen test results with 95% CIs: naive vs gated, contradictions, coverage/abstention, 0/25/50% mismatch injection, all conditions, per-label F1, classifier AUROC, validation search, dataset | `results/full/` (committed) |
-| About | Pipeline, model card, gate rules, frozen build hash, limitations, research documents | repo files |
+| Analysis (home) | Drag-and-drop upload of 1–4 PNG/JPEG views of one study, with validation (unreadable, unsupported format, too small, duplicate, too many views), preview, projection per view, remove and clear. **Analyse X-ray** runs frozen BiomedCLIP → per-projection aggregation → the saved classifier → FAISS retrieval → the pathology gate. *Open a sample study* loads a saved validation case instead | private artifacts + BiomedCLIP weights (~800 MB, from the HF Hub on first use) |
+| Results | The study beside its 14 pathology probabilities (sorted; likely / uncertain / unlikely against the gate thresholds; non-gate and unassessed findings marked), an outcome banner, and naive vs gated retrieval cards with similarity, agreeing findings, contradictions and the exact rejection reason. An out-of-distribution warning appears for images unlike the library | private artifacts |
+| Report | The selected historical report verbatim (Findings, Impression, source report, similarity, pathology agreement), a *Why this report?* explanation, and expandable sections for the original naive retrieval, rejected candidates and the full candidate ranking. Abstention has its own clear state | private artifacts |
+| Performance | Saved test results with 95% CIs: clinical precision/recall/F1, unsupported findings, contradictions, coverage and abstention, BLEU/ROUGE-L, 0/25/50% mismatch injection, per-label results, validation search, frozen configuration, dataset splits, and what each metric means | `results/full/` (committed) |
+| About | Research question, pipeline, components, limitations and the medical disclaimer | repo files |
 
-**Demo cases are genuine.** "Load demo case" opens one of 12 validation studies, picked automatically to show each gate behaviour (mismatch rejected and re-selected, mismatch rejected with abstention, compatible report accepted). Each one uses its cached BiomedCLIP embedding and the probabilities the pipeline saved (`probs/val_probs.npy`). Retrieval and gating run live through the pipeline's own code. Demo cases are labelled *precomputed*, uploads *live inference*. Test studies are never used.
+**Sample studies are genuine.** *Open a sample study* loads one of 12 validation studies, picked automatically to show each gate behaviour (mismatch rejected and re-selected, mismatch rejected with abstention, compatible report accepted). Each uses its cached BiomedCLIP embedding and the probabilities the pipeline saved (`probs/val_probs.npy`). Retrieval and gating run live through the pipeline's own code. Sample studies are labelled *saved predictions*, uploads *live analysis*. Test studies are never used.
 
-**Search depth.** *Evaluated · K = 1* is the frozen configuration that was tested. *Extended · K = 5* lets the gate move down the candidate list; it was only evaluated on validation, and the app says so whenever it is selected.
+**Candidates checked.** *Top 1 (evaluated)* is the frozen configuration that was tested. *Top 5* lets the gate move down the candidate list; it was only evaluated on validation, and the app says so whenever it is selected.
 
 **Every number on screen is read from a saved file.** Nothing is recomputed, estimated or illustrative. **Live inference is gated:** it runs only if the classifier's sha256 matches the frozen config *and* it reproduces the saved validation probabilities (max |Δ| < 1e-6). The encoder runs in a separate process, which re-checks that it is frozen. If any check fails, the app shows why and makes no predictions.
 
@@ -125,13 +124,15 @@ The workflow is **Home → New Analysis → Retrieval Results**. Analysing a stu
 - `probs/val_probs.npy`
 - `data/studies.parquet` (report text and image filenames)
 
-Copy them from `MyDrive/pgx/cache/` after a Colab run. Without them, Performance and About still work and the other pages explain what is missing.
+Copy them from `MyDrive/pgx/cache/` after a Colab run. Without them, Performance and About still work, and the other pages explain what is missing instead of showing predictions.
 
-**Study images** are not bundled. To show X-rays for demo cases, export downsized copies into the private cache once, straight from the Kaggle archive (test images are never exported):
+**Study images** are not bundled. To show X-rays for sample studies, export downsized copies into the private cache once, straight from the Kaggle archive (test images are never exported):
 
 ```bash
 python scripts/export_demo_images.py --archive /path/to/archive.zip --private cache/real --splits val
 ```
+
+![Analysis](reports/figures/app/analysis.jpg)
 
 | Performance | About |
 |---|---|

@@ -33,6 +33,8 @@ TEAL = "#0d7f7a"
 BAND = {"high": "#0d7f7a", "mid": "#5fb8b3", "low": "#b9c2ce", "off": "#dfe5ec"}
 
 METRIC_LABELS = {
+    "micro_p_14_ans": "Clinical micro-precision, 14 labels (answered)",
+    "micro_r_14_ans": "Clinical micro-recall, 14 labels (answered)",
     "halluc_U_study_rate_ans": "Unsupported-finding study rate (answered)",
     "halluc_U_study_rate_all": "Unsupported-finding study rate (all N)",
     "halluc_X_study_rate_ans": "Explicit-contradiction study rate (answered)",

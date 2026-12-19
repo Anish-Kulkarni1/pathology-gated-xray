@@ -575,3 +575,16 @@ def engine_or_none(p: Paths):
         return None, f"missing {p.rel(e.path)}"
     except RuntimeError as e:
         return None, str(e)
+
+
+@st.cache_data(show_spinner=False)
+def c_report_sections(p: Paths) -> dict[str, tuple[str | None, str | None]]:
+    """uid -> (findings, impression) from the private studies table; empty when it is absent."""
+    path = p.priv("data", "studies.parquet")
+    if not path.is_file():
+        return {}
+    import pandas as pd
+
+    df = pd.read_parquet(path, columns=["uid", "findings", "impression"])
+    clean = lambda x: None if x is None or (isinstance(x, float) and x != x) or not str(x).strip() else str(x)  # noqa: E731
+    return {str(u): (clean(f), clean(i)) for u, f, i in zip(df.uid, df.findings, df.impression, strict=True)}

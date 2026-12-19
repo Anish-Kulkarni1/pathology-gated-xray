@@ -5,11 +5,10 @@ from __future__ import annotations
 import pandas as pd
 import streamlit as st
 
-from radai import CONDITION_NAMES, CONDITIONS, MAIN_CONDITIONS, artifacts as art, cases, charts, ui
+from radai import CONDITION_NAMES, CONDITIONS, MAIN_CONDITIONS, artifacts as art, charts, components as Cp, ui
 from radai.paths import get_paths
 
 P = get_paths()
-ui.topbar("Performance", cases.current())
 m = ui.guarded(ui.c_metrics, "Test metrics")
 if m is None:
     st.stop()
@@ -18,13 +17,13 @@ try:
     ts = str(art.run_record(P)["runs"][-1]["timestamp"])[:10]
 except (art.ArtifactMissing, KeyError, IndexError):
     ts = "—"
-h = st.columns([2.4, 1], vertical_alignment="bottom")
-with h[0]:
-    ui.h1("Performance", f"Held-out test set · {m['n_test']} studies · evaluated once on {ts} with the frozen configuration · "
-          "95% study-level bootstrap confidence intervals")
-with h[1]:
-    sha, ok = art.frozen_sha_matches(P)
-    ui.html_(f'<div style="text-align:right">{ui.badge("frozen build " + sha[:10], "ok" if ok else "bad", "shield")}</div>')
+sha, ok = art.frozen_sha_matches(P)
+Cp.title("Research performance",
+         f"Saved results of the frozen experiment on the held-out test set ({m['n_test']} studies, evaluated once on {ts}). "
+         "These are not live measurements of the current session.", kicker="Performance")
+ui.html_(f'<div class="rd-legend" style="margin:-.6rem 0 1.2rem 0">{Cp.pill("Saved experiment results", "neutral")} '
+         f'{Cp.pill("frozen build " + sha[:10] + (" · verified" if ok else " · MISMATCH"), "ok" if ok else "bad")} '
+         "<span>95% study-level bootstrap confidence intervals · naive = top-1 retrieval, gated = pathology hard gate</span></div>")
 
 long, paired = art.conditions_long(m), art.paired_long(m)
 C, D = m["conditions"], m["paired_differences"]["C2-C1"]
@@ -35,19 +34,32 @@ def cid(d: dict) -> tuple[float, float]:
 
 
 k = st.columns(4)
-specs = [("Unsupported findings", "halluc_U_study_rate_ans", True, "alert"), ("Explicit contradictions", "halluc_X_study_rate_ans", True, "x"),
-         ("Clinical micro-F1", "micro_f1_14_ans", False, "target"), ("Clinical macro-F1", "macro_f1_14_ans", False, "layers")]
+specs = [("Unsupported findings", "halluc_U_study_rate_ans", True, "alert"), ("Clinical precision", "micro_p_14_ans", False, "target"),
+         ("Clinical recall", "micro_r_14_ans", False, "search"), ("Clinical F1 (micro)", "micro_f1_14_ans", False, "layers")]
 for col, (lab, key, lower, ic) in zip(k, specs, strict=True):
     with col:
-        ui.kpi(f"{lab} · gated", f"{C['C2'][key]['value']:.3f}",
-               ci=f"{ui.fmt_ci(C['C2'][key])} · naive {C['C1'][key]['value']:.3f}",
-               foot=f"vs naive {ui.delta(D[key]['diff'], lower, cid(D[key]))}", ic=ic, accent=key == "halluc_U_study_rate_ans")
-ui.html_(f'<div class="rx-src" style="margin-top:.5rem">Coverage of the gated system: <b>{C["C2"]["coverage"]["value"]:.1%}</b> '
-         f'({ui.fmt_ci(C["C2"]["coverage"])}); it abstains on {C["C2"]["abstention_rate"]["value"]:.1%} of studies. '
-         f'Source: <code>results/{P.run}/test/metrics.json</code></div>')
-st.write("")
+        foot = (f"vs naive {ui.delta(D[key]['diff'], lower, cid(D[key]))}" if key in D
+                else "no paired difference saved")
+        ui.kpi(lab, f"{C['C2'][key]['value']:.3f}",
+               ci=f"{ui.fmt_ci(C['C2'][key])} · naive {C['C1'][key]['value']:.3f}", foot=foot, ic=ic, accent=key == "halluc_U_study_rate_ans")
+st.caption(f"Large values are gated retrieval on answered studies. Coverage: gated {C['C2']['coverage']['value']:.1%} "
+           f"({ui.fmt_ci(C['C2']['coverage'])}) vs naive {C['C1']['coverage']['value']:.1%}; the gate abstains on "
+           f"{C['C2']['abstention_rate']['value']:.1%} of studies. Source: results/{P.run}/test/metrics.json")
 
-tabs = st.tabs(["Naive vs gated", "Mismatch stress test", "All conditions", "Per pathology", "Tuning", "Dataset"])
+with st.expander("What these metrics mean"):
+    st.markdown("""
+| Metric | Definition |
+|---|---|
+| **Clinical precision / recall / F1** | Positive findings in the returned report vs the reference report, labelled by the rule-based labeler; micro-averaged over 14 CheXpert labels |
+| **Unsupported findings** | Share of answered studies whose returned report states at least one finding the reference does not (negated or not mentioned) — the hallucination rate |
+| **Explicit contradictions** | Stricter: the reference explicitly negates the finding |
+| **Coverage / abstention** | Share of studies that receive a report / are left without one |
+| **BLEU-4, ROUGE-L** | Word overlap with the reference — lexical, not clinical, correctness |
+
+Because reports are returned verbatim, "copied" hallucinations equal unsupported findings by construction. Full definitions: `reports/metrics_definitions.md`.
+""")
+st.write("")
+tabs = st.tabs(["Naive vs gated", "Mismatch stress test", "All conditions", "Per pathology", "Tuning", "Configuration & data"])
 
 with tabs[0]:
     a, b = st.columns([1.35, 1], gap="medium")
@@ -104,7 +116,8 @@ with tabs[2]:
         a, b = st.columns([1, 2.3], gap="medium")
         with a:
             view = st.segmented_control("Denominator", ["Answered", "All studies"], default="Answered", key="pf_view") or "Answered"
-            opts = (["halluc_U_study_rate_ans", "halluc_X_study_rate_ans", "halluc_strict_study_rate_ans", "micro_f1_14_ans",
+            opts = (["halluc_U_study_rate_ans", "halluc_X_study_rate_ans", "halluc_strict_study_rate_ans", "micro_p_14_ans",
+                     "micro_r_14_ans", "micro_f1_14_ans",
                      "macro_f1_14_ans", "coverage", "bleu4_ans", "rouge_l_ans"] if view == "Answered"
                     else ["halluc_U_study_rate_all", "micro_f1_14_all", "macro_f1_14_all", "coverage"])
             metric = st.selectbox("Metric", opts, format_func=lambda x: charts.METRIC_LABELS.get(x, x), key="pf_m2")
@@ -116,7 +129,8 @@ with tabs[2]:
             st.caption("B3 and oracle@K use test reference labels (upper bounds). BLEU / ROUGE-L measure wording overlap, not clinical "
                        "correctness. Published R2Gen IU X-Ray scores (BLEU-4 0.165, ROUGE-L 0.371) use a different split and setup and "
                        "are not comparable.")
-        tm = ["coverage", "halluc_U_study_rate_ans", "halluc_X_study_rate_ans", "micro_f1_14_ans", "macro_f1_14_ans",
+        tm = ["coverage", "halluc_U_study_rate_ans", "halluc_X_study_rate_ans", "micro_p_14_ans", "micro_r_14_ans",
+              "micro_f1_14_ans", "macro_f1_14_ans",
               "micro_f1_14_all", "bleu4_ans", "rouge_l_ans"]
         t = long[long.metric.isin(tm)].copy()
         t["cell"] = t.apply(lambda r: f"{r.value:.3f} [{r.lo:.3f}, {r.hi:.3f}]" if pd.notna(r.lo) else f"{r.value:.3f}", axis=1)
@@ -179,3 +193,11 @@ with tabs[5]:
             vs.columns = [c.replace("_", " ") for c in vs.columns]
             st.dataframe(vs, use_container_width=True)
         ui.source(P.results / "dataset_summary.json")
+    with ui.card("p_cfg"):
+        ui.section("Frozen experiment configuration", "Selected on validation before the single test run", "lock")
+        fp = m["frozen_params"]
+        ui.html_(ui.kv([("Retrieval design", ui.esc(fz["retrieval"]["design"].replace("_", " "))),
+                        ("Naive (C1)", f"top-1, K = {fp['C1']['k']}"),
+                        ("Gate (C2)", f"K = {fp['C2']['k']} · τ_pos = {fp['C2']['tau_pos']} · τ_abn = {fp['C2']['tau_abn']}"),
+                        ("Gate-active labels", ui.esc(", ".join(fz["active_labels"]))),
+                        ("Configuration hash", f"<code>{sha[:16]}…</code>")]))
