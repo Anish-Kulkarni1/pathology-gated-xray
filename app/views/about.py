@@ -24,19 +24,24 @@ with a:
     C.h2("Research question")
     st.markdown("When a retrieval system returns a mismatched historical radiology report, can filtering candidates with "
                 "pathology labels predicted from the image reduce the findings it hallucinates?")
+    st.caption("Retrieval-induced hallucinations are operationalised as unsupported findings: positive findings in the "
+               "returned report that the reference report does not state, as labelled by our rule-based pathology labeler. "
+               "They are not independently adjudicated clinical errors.")
 with b:
     C.h2("The problem")
     st.markdown("Retrieval-based report generation copies the report of the most similar past study. When that study differs "
                 "clinically, its findings are copied too: the output asserts pathology the patient may not have.")
+    st.caption("RAD-AI retrieves an existing historical report verbatim, or abstains. It does not generate a new report "
+               "or rewrite report text.")
 
 ui.html_('<div class="rd-rule"></div>')
 C.h2("How it works", "Every stage is frozen or fixed in advance; only the per-label classifiers were trained")
 FLOW = [("image", "X-ray study", "Frontal and/or lateral views"),
         ("brain", "BiomedCLIP", "Frozen ViT-B/16 → 512-d embedding per view, averaged per projection"),
-        ("gauge", "Classifier", "Logistic regression per finding → 14 probabilities"),
+        ("gauge", "Classifier", "Available pathology probabilities across 14 findings; unclassified findings are marked not assessed."),
         ("search", "FAISS retrieval", f"Most similar of {sc.get('train', 0):,} training studies"),
-        ("shield", "Pathology gate", "Reject reports the image contradicts"),
-        ("file", "Report", "Selected historical report, or abstain")]
+        ("shield", "Pathology gate", "Reject retrieved reports that conflict with image-predicted pathology probabilities."),
+        ("file", "Report", "Existing historical report, returned verbatim, or abstain")]
 ui.html_('<div class="rx-flow">' + "".join(
     f'<div class="rx-step"><div class="n">STEP {i}</div><div class="ic">{ui.icon(ic, 20)}</div><div class="tt">{t}</div><div class="dt">{d}</div></div>'
     for i, (ic, t, d) in enumerate(FLOW, 1)) + "</div>")
