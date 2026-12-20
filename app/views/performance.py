@@ -113,7 +113,7 @@ with tabs[1]:
             st.markdown("- A seeded permutation of the test studies selects the first ⌈ρ·N⌉; the 25% set is inside the 50% set.\n"
                         "- Each selected study gets a TRAIN report whose definite findings are disjoint from its reference, placed at rank 1.\n"
                         "- The same studies and planted reports are used for every condition. Injection was never used for training or tuning.")
-            st.dataframe(inj, hide_index=True, use_container_width=True)
+            ui.table(inj, wide=True)
         ui.source(P.results / "test" / "injection.csv")
 
 with tabs[2]:
@@ -142,7 +142,7 @@ with tabs[2]:
         wide = t.pivot(index="condition", columns="metric", values="cell").reindex(CONDITIONS)[tm]
         wide.columns = [charts.METRIC_LABELS.get(x, x) for x in wide.columns]
         with st.expander("Table with 95% CIs"):
-            st.dataframe(wide, use_container_width=True)
+            ui.table(wide.rename_axis("Condition"), index=True, wide=True)
             st.download_button("Download CSV", wide.to_csv().encode(), "rad_ai_results.csv", "text/csv")
 
 with tabs[3]:
@@ -196,7 +196,7 @@ with tabs[5]:
             ui.section("View structure", "Studies per split by available projections", "image")
             vs = pd.DataFrame(s["view_structure_by_split"]).T
             vs.columns = [c.replace("_", " ") for c in vs.columns]
-            st.dataframe(vs, use_container_width=True)
+            ui.table(vs.rename_axis("Split"), index=True, digits=0)
         ui.source(P.results / "dataset_summary.json")
     with ui.card("p_cfg"):
         ui.section("Frozen experiment configuration", "Selected on validation before the single test run", "lock")

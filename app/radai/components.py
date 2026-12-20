@@ -8,13 +8,13 @@ import io
 
 import streamlit as st
 
-from . import ui
+from . import theme, ui
 from .service import Assessment, Decision, Signal
 
 CSS = """
 <style>
 @media (min-width:768px){section[data-testid="stSidebar"],[data-testid="stSidebarCollapsedControl"],[data-testid="stExpandSidebarButton"]{display:none!important;}}
-.block-container{max-width:1180px;padding-top:4.2rem!important;padding-bottom:4rem!important;}
+.block-container{max-width:1320px;padding-top:3.9rem!important;padding-bottom:4rem!important;}
 header[data-testid="stHeader"]{background:#ffffffee;border-bottom:1px solid #e6eaf0;backdrop-filter:saturate(1.4) blur(8px);}
 [data-testid="stTopNavLink"] p,[data-testid="stNavLink"] span{font-weight:550;}
 
@@ -45,9 +45,9 @@ header[data-testid="stHeader"]{background:#ffffffee;border-bottom:1px solid #e6e
 .rd-noimg{border:1px dashed #d5dde8;border-radius:12px;padding:2rem 1rem;text-align:center;color:#71819a;font-size:.82rem;background:#fbfcfd;}
 
 /* predictions */
-.rd-pred{display:grid;grid-template-columns:205px 1fr 48px 96px;gap:.7rem;align-items:center;padding:.42rem 0;border-bottom:1px solid #f0f3f7;font-size:.86rem;}
+.rd-pred{display:grid;grid-template-columns:minmax(130px,1.15fr) minmax(70px,1.5fr) 42px 94px;gap:.7rem;align-items:center;padding:.42rem 0;border-bottom:1px solid #f0f3f7;font-size:.86rem;}
 .rd-pred:last-child{border-bottom:0;}
-.rd-pred .n{color:#0b1f3a;font-weight:550;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.rd-pred .n{color:#0b1f3a;font-weight:550;line-height:1.25;}
 .rd-pred .n small{display:block;color:#9aa7b8;font-weight:450;font-size:.72rem;}
 .rd-pred .t{position:relative;height:8px;border-radius:999px;background:#eef2f6;}
 .rd-pred .f{position:absolute;left:0;top:0;bottom:0;border-radius:999px;}
@@ -106,7 +106,53 @@ header[data-testid="stHeader"]{background:#ffffffee;border-bottom:1px solid #e6e
 .rd-foot span:last-child{white-space:nowrap;}
 @media (max-width:900px){.rd-foot span:last-child{display:none;}}
 @media (max-width:900px){.rd-facts{grid-template-columns:1fr;}.rd-pred{grid-template-columns:120px 1fr 44px;}.rd-pred .s{display:none;}}
+
+/* workstation */
+div[class*="st-key-ws_"]{background:#fff;border:1px solid #e6eaf0;border-radius:12px;padding:.8rem .95rem .9rem .95rem;box-shadow:0 1px 2px rgba(11,31,58,.04);}
+div[class*="st-key-ws_"] div[class*="st-key-ws_"]{border:0;box-shadow:none;padding:0;background:transparent;}
+.rd-tbar{display:flex;align-items:center;justify-content:space-between;gap:.6rem;}
+.rd-tbar .t{font-family:Manrope,Inter,sans-serif;font-weight:750;font-size:.95rem;color:#0b1f3a;display:flex;gap:.45rem;align-items:center;}
+.rd-tbar .t svg{color:#0d7f7a;}
+.rd-tbar .m{font-size:.74rem;color:#71819a;}
+.rd-viewer{background:#0b0f14;border-radius:10px;overflow:hidden;border:1px solid #1d2733;margin-top:.55rem;display:flex;flex-direction:column;}
+.rd-viewer .strip{display:flex;justify-content:space-between;align-items:center;gap:.8rem;padding:.42rem .7rem;background:#0e151c;font:600 .68rem/1.3 ui-monospace,SFMono-Regular,Menlo,monospace;color:#9fb0c2;letter-spacing:.05em;}
+.rd-viewer .strip.top{border-bottom:1px solid #1d2733;} .rd-viewer .strip.bot{border-top:1px solid #1d2733;}
+.rd-viewer .strip span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.rd-viewer .stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:.4rem;}
+.rd-viewer .stage img{max-width:100%;max-height:100%;object-fit:contain;display:block;}
+.rd-viewer .pj{display:inline-block;padding:.12rem .5rem;border-radius:4px;background:rgba(25,169,154,.9);color:#fff;font-weight:700;letter-spacing:.08em;}
+.rd-viewer.empty{align-items:center;justify-content:center;}
+.rd-viewer .ph{color:#8798aa;font-size:.82rem;text-align:center;line-height:1.6;}
+.rd-viewer .ph code{background:#1b2732;color:#c9d4df;padding:.05rem .3rem;border-radius:4px;}
+.rd-statusbar{display:flex;flex-wrap:wrap;gap:.35rem 1.1rem;align-items:center;font-size:.76rem;color:#71819a;margin-top:.7rem;padding-top:.6rem;border-top:1px solid #f0f3f7;}
+.rd-statusbar b{color:#0b1f3a;font-weight:650;}
+.rd-statusbar .dot{width:7px;height:7px;border-radius:999px;display:inline-block;margin-right:.35rem;background:#0f7b45;}
+.rd-statusbar .dot.off{background:#b42318;}
+.rd-pathhead{display:flex;justify-content:space-between;align-items:flex-start;gap:.6rem;margin-bottom:.35rem;}
+.rd-pathhead .t{font-family:Manrope,Inter,sans-serif;font-weight:800;font-size:1.12rem;color:#0b1f3a;letter-spacing:-.01em;}
+.rd-pathhead .s{font-size:.76rem;color:#71819a;margin-top:.1rem;}
+.rd-gate{margin-top:.75rem;padding:.6rem .75rem;border-radius:8px;background:#f3fbfa;border:1px solid #cdebe9;font-size:.78rem;color:#42526b;line-height:1.5;}
+.rd-gate b{color:#0b1f3a;}
+.rd-wait{padding:.15rem 0;}
+.rd-wait .r{display:grid;grid-template-columns:1fr 70px;gap:.6rem;align-items:center;padding:.38rem 0;border-bottom:1px solid #f0f3f7;font-size:.84rem;color:#71819a;}
+.rd-wait .r .t{height:8px;border-radius:999px;background:#eef2f6;}
+.rd-rej{border:1px solid #f3d9d6;border-left:3px solid #b42318;border-radius:10px;background:#fffbfb;padding:.75rem .9rem;margin:.2rem 0 .7rem 0;}
+.rd-rej .h{display:flex;justify-content:space-between;gap:.6rem;font-size:.86rem;color:#0b1f3a;font-weight:700;}
+.rd-rej .h span{font-weight:500;color:#71819a;font-size:.78rem;}
+.rd-rej .txt{font-family:'Source Serif 4',Georgia,serif;font-size:.9rem;line-height:1.6;color:#33445e;margin-top:.5rem;}
+
+/* tables */
+.rx-tablewrap{overflow-x:auto;border:1px solid #e6eaf0;border-radius:10px;background:#fff;margin:.3rem 0 .7rem 0;}
+.rx-table{width:100%;border-collapse:collapse;font-size:.8rem;margin:0;border:0;}
+.rx-table th,.rx-table td{border-left:0!important;border-right:0!important;border-top:0!important;}
+.rx-table th{background:#f3f6f9;color:#42526b;font-weight:650;text-align:left;padding:.5rem .65rem;border-bottom:1px solid #e6eaf0;white-space:nowrap;}
+.rx-table td{padding:.45rem .65rem;border-bottom:1px solid #f0f3f7;color:#33445e;vertical-align:top;line-height:1.4;}
+.rx-table tr:last-child td{border-bottom:0;}
+.rx-table tbody tr:hover td{background:#fbfcfd;}
+.rx-table .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;}
+.rx-tablewrap.wide td{white-space:nowrap;}
 </style>
+
 """
 
 LEVEL = {"likely": "Likely", "uncertain": "Uncertain", "unlikely": "Unlikely", "not_assessed": "Not assessed"}
@@ -115,7 +161,7 @@ BAR = {"likely": "#0d7f7a", "uncertain": "#d9a23a", "unlikely": "#b9c2ce", "not_
 
 def inject() -> None:
     ui.inject_css()
-    st.html(CSS)
+    st.html(theme.remap(CSS) + theme.TOGGLE_CSS + (theme.DARK_CSS if theme.is_dark() else ""))
     footer()
 
 
@@ -143,7 +189,7 @@ def _b64(data: bytes, size: int = 1100) -> str:
     im = Image.open(io.BytesIO(data)).convert("L")
     im.thumbnail((size, size))
     buf = io.BytesIO()
-    im.save(buf, format="JPEG", quality=88)
+    im.save(buf, format="JPEG", quality=92)
     return base64.b64encode(buf.getvalue()).decode()
 
 
@@ -157,6 +203,44 @@ def image(data: bytes | None = None, path: str | None = None, caption_left: str 
         return
     ui.html_(f'<div class="rd-img"><img src="data:image/jpeg;base64,{_b64(data)}" alt="Chest X-ray"></div>'
              f'<div class="rd-imgcap"><span>{ui.esc(caption_left)}</span><span>{ui.esc(caption_right)}</span></div>')
+
+
+def viewer(items: list[dict], key: str, height: str = "min(58vh,580px)", label: str = "Image viewer") -> None:
+    """PACS-style viewer: one image on a dark frame with corner metadata and a view switcher.
+
+    ``items``: dicts with data|path, projection, name, info. The image is shown as stored (grayscale, no filters)."""
+    avail = [it for it in items if it.get("data") is not None or it.get("path")]
+    seg_key = f"{key}_seg"
+    if len(avail) > 1:
+        st.session_state.setdefault(seg_key, 0)
+        if st.session_state[seg_key] is None or st.session_state[seg_key] >= len(avail):
+            st.session_state[seg_key] = 0
+    sel = st.session_state.get(seg_key, 0) if len(avail) > 1 else 0
+    top = st.columns([1, 1.3], vertical_alignment="center")
+    top[0].markdown(theme.remap(f'<div class="rd-tbar"><div class="t">{ui.icon("scan", 16)}{ui.esc(label)}</div></div>'),
+                    unsafe_allow_html=True)
+    if len(avail) > 1:
+        with top[1]:
+            st.segmented_control("View", list(range(len(avail))), key=seg_key, label_visibility="collapsed",
+                                 format_func=lambda i: f"{avail[i]['projection']} · {i + 1}")
+    elif items:
+        top[1].markdown(theme.remap(f'<div class="rd-tbar" style="justify-content:flex-end"><span class="m">'
+                                    f'{len(items)} view{"s" if len(items) != 1 else ""}</span></div>'), unsafe_allow_html=True)
+    if not avail:
+        names = " + ".join(it["projection"] for it in items) or "—"
+        ui.html_(f'<div class="rd-viewer empty" style="height:{height}"><div class="ph">{ui.icon("image", 26)}<br>'
+                 f"Study image not available locally ({ui.esc(names)}).<br>Sample studies show images once exported with "
+                 "<code>scripts/export_demo_images.py</code>.</div></div>")
+        return
+    it = avail[sel]
+    data = it.get("data")
+    if data is None:
+        with open(it["path"], "rb") as f:
+            data = f.read()
+    ui.html_(f'<div class="rd-viewer" style="height:{height}"><div class="strip top"><span class="pj">{ui.esc(it["projection"].upper())}'
+             f'</span><span>{ui.esc(it.get("name") or "")}</span></div><div class="stage"><img src="data:image/jpeg;base64,'
+             f'{_b64(data, 1400)}" alt="Chest X-ray, {ui.esc(it["projection"])} view"></div><div class="strip bot">'
+             f'<span>{ui.esc(it.get("info") or "")}</span><span>VIEW {sel + 1}/{len(avail)}</span></div></div>')
 
 
 def case_images(case) -> None:
@@ -267,3 +351,10 @@ def abstention_document(n: int) -> None:
 def facts(items: list[tuple[str, str]]) -> None:
     ui.html_('<div class="rd-facts">' + "".join(f'<div class="rd-fact"><div class="k">{ui.esc(k)}</div><div class="v">{v}</div></div>'
                                                 for k, v in items) + "</div>")
+
+
+def rejected_card(rank: int, uid: str, sim: float, reasons: list[str], text: str | None) -> None:
+    t = f'<div class="txt">{ui.esc(text)}</div>' if text else ""
+    ui.html_(f'<div class="rd-rej"><div class="h">Rank {rank} · report #{ui.esc(uid)}<span>similarity {sim:.3f} · '
+             f'{pill("Rejected by gate", "bad")}</span></div><div class="rd-why" style="margin-top:.5rem">Rejected: it '
+             f'{"; ".join(ui.esc(r) for r in reasons)}.</div>{t}</div>')

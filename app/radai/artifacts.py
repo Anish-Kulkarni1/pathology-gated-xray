@@ -208,10 +208,11 @@ def study_views(paths: Paths, uid: str, studies: pd.DataFrame | None) -> list[tu
     if studies is None or uid not in studies.index:
         return []
     row = studies.loc[uid]
-    root = image_dir(paths)
+    roots = [image_dir(paths), Path(paths.priv("demo")) / str(uid)]   # downsized exports, or original demo PNGs
     out = []
     for fn, proj in zip(list(row["filenames"]), list(row["projections"]), strict=True):
         stem = Path(fn).name
-        found = next((c for c in (root / stem, root / (Path(stem).stem + ".jpg"), root / (Path(stem).stem + ".png")) if c.is_file()), None)
+        found = next((c for root in roots for c in (root / stem, root / (Path(stem).stem + ".jpg"), root / (Path(stem).stem + ".png"))
+                      if c.is_file()), None)
         out.append((stem, str(proj), found))
     return out

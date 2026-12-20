@@ -31,14 +31,18 @@ if case.meta.get("in_range") is False:
             f"(cosine {case.meta['nearest']:.3f} vs {case.meta['q01']:.3f}). Predictions and retrieval may be unreliable.", warn=True)
 
 # --- image + predictions ------------------------------------------------------------------------------------
-left, right = st.columns([1, 1.45], gap="large")
-with left:
-    C.case_images(case)
-with right:
+left, right = st.columns([1.1, 1], gap="medium")
+with left, st.container(key="ws_rviewer"):
+    C.viewer([{"data": v.data, "path": v.path, "projection": v.projection,
+               "name": v.name if case.kind == "live" else f"IU X-RAY · STUDY {case.val_uid}",
+               "info": "LIVE ANALYSIS" if case.kind == "live" else "SAMPLE STUDY · SAVED PREDICTIONS"}
+              for v in case.views], key=f"img_{case.id}", height="min(56vh,540px)")
+with right, st.container(key="ws_rpath"):
     from src.data.schema import LABELS
 
     probs = {lab: float(case.probs[i]) for i, lab in enumerate(LABELS)}
-    C.h2("Pathology predictions", "Probabilities from logistic regressions on the frozen image embedding · not diagnoses")
+    ui.html_('<div class="rd-pathhead"><div><div class="t">Pathology Analysis</div><div class="s">Probabilities from logistic '
+             "regressions on the frozen image embedding · not diagnoses</div></div></div>")
     C.predictions(service.signals(probs, active, fz["tau_pos"], fz["tau_abn"]), fz["tau_pos"], fz["tau_abn"])
 
 ui.html_('<div class="rd-rule"></div>')

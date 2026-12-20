@@ -63,8 +63,8 @@ def base_layout(fig: go.Figure, height: int = 380, title: str | None = None, **k
         legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="left", x=0, font=dict(color=INK_2), bgcolor="rgba(0,0,0,0)"),
         **{"bargap": 0.38, **kw},
     )
-    fig.update_xaxes(gridcolor=GRID, linecolor=AXIS, zeroline=False, tickfont=dict(color=INK_3), title_font=dict(color=INK_2, size=12))
-    fig.update_yaxes(gridcolor=GRID, linecolor=AXIS, zeroline=False, tickfont=dict(color=INK_2), title_font=dict(color=INK_2, size=12))
+    fig.update_xaxes(automargin=True, gridcolor=GRID, linecolor=AXIS, zeroline=False, tickfont=dict(color=INK_3), title_font=dict(color=INK_2, size=12))
+    fig.update_yaxes(automargin=True, gridcolor=GRID, linecolor=AXIS, zeroline=False, tickfont=dict(color=INK_2), title_font=dict(color=INK_2, size=12))
     return fig
 
 

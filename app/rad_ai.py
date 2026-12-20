@@ -22,11 +22,13 @@ for p in (str(REPO), str(APP_DIR)):
 
 import streamlit as st  # noqa: E402
 
-from radai import components as ui_c  # noqa: E402
+from radai import components as ui_c, theme  # noqa: E402
 
 st.set_page_config(page_title="RAD-AI · Chest X-ray Report Retrieval", page_icon=":material/radiology:",
                    layout="wide", initial_sidebar_state="collapsed")
+st.session_state.setdefault(theme.KEY, theme.DEFAULT)
 ui_c.inject()
+theme.toggle()
 
 V = APP_DIR / "views"
 nav = st.navigation([
@@ -36,5 +38,5 @@ nav = st.navigation([
     st.Page(V / "performance.py", title="Performance", icon=":material/insights:"),
     st.Page(V / "about.py", title="About", icon=":material/info:"),
 ], position="top")
-st.logo(str(APP_DIR / "static" / "logo.svg"), size="large")
+st.logo(str(APP_DIR / "static" / ("logo_dark.svg" if theme.is_dark() else "logo.svg")), size="large")
 nav.run()

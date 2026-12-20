@@ -13,7 +13,7 @@ from typing import Any
 
 import streamlit as st
 
-from . import artifacts as art
+from . import artifacts as art, theme
 from .paths import Paths, get_paths
 
 # --- design tokens --------------------------------------------------------------------------------
@@ -316,7 +316,7 @@ def icon(name: str, size: int = 16) -> str:
 
 # --- primitives -------------------------------------------------------------------------------------
 def inject_css() -> None:
-    st.markdown(CSS, unsafe_allow_html=True)
+    st.markdown(theme.remap(CSS), unsafe_allow_html=True)
 
 
 def esc(x: Any) -> str:
@@ -324,7 +324,7 @@ def esc(x: Any) -> str:
 
 
 def html_(s: str) -> None:
-    st.markdown(s, unsafe_allow_html=True)
+    st.markdown(theme.remap(s), unsafe_allow_html=True)
 
 
 def card(key: str):
@@ -460,8 +460,35 @@ def guarded(loader: Callable[[Paths], Any], why: str) -> Any | None:
         return None
 
 
+def table(df, index: bool = False, pills: dict | None = None, digits: int = 3, wide: bool = False) -> None:
+    """Themed HTML table (Streamlit's canvas grid cannot follow the light/dark theme).
+
+    ``pills`` maps a column to {cell value: badge kind} so decisions read as status chips."""
+    import numpy as np
+    import pandas as pd
+
+    d = df.reset_index() if index else df
+    pills = pills or {}
+
+    def cell(col, v):
+        if isinstance(v, float | np.floating):
+            t = "—" if pd.isna(v) else f"{v:.{digits}f}"
+        else:
+            t = "—" if v is None or (isinstance(v, float) and pd.isna(v)) else str(v)
+        if col in pills and t in pills[col]:
+            return f'<span class="rx-badge {pills[col][t]}">{esc(t)}</span>'
+        return esc(t)
+
+    num = {c for c in d.columns if pd.api.types.is_numeric_dtype(d[c])}
+    head = "".join(f'<th class="{"n" if c in num else ""}">{esc(c)}</th>' for c in d.columns)
+    body = "".join("<tr>" + "".join(f'<td class="{"n" if c in num else ""}">{cell(c, v)}</td>' for c, v in zip(d.columns, r, strict=True))
+                   + "</tr>" for r in d.itertuples(index=False))
+    html_(f'<div class="rx-tablewrap{" wide" if wide else ""}"><table class="rx-table"><thead><tr>{head}</tr></thead>'
+          f"<tbody>{body}</tbody></table></div>")
+
+
 def plot(fig) -> None:
-    st.plotly_chart(fig, use_container_width=True, config={"displayModeBar": False})
+    st.plotly_chart(theme.figure(fig), use_container_width=True, config={"displayModeBar": False}, theme=None)
 
 
 # --- cached loaders (keyed on the paths object, which is hashable) ----------------------------------

@@ -95,9 +95,8 @@ with st.expander(f"Rejected candidates ({len(d.rejected)})"):
         st.caption("The gate rejected no candidate for this study.")
     for a in d.rejected:
         f, i = sections.get(a.candidate.uid, (None, None))
-        st.markdown(f"**Rank {a.candidate.rank} · report #{a.candidate.uid}** · similarity {a.candidate.sim:.3f}  \n"
-                    f"Rejected: it {'; '.join(a.reasons)}.")
-        st.caption(" ".join(x for x in (f, i) if x) or (a.candidate.report_text or ""))
+        C.rejected_card(a.candidate.rank, a.candidate.uid, a.candidate.sim, a.reasons,
+                        " ".join(x for x in (f, i) if x) or (a.candidate.report_text or ""))
 with st.expander("Candidate ranking"):
     rows = []
     for j in range(len(res.candidates)):
@@ -107,7 +106,7 @@ with st.expander("Candidate ranking"):
                                   "accepted": "passes"}[a.status],
                      "Agrees": ", ".join(x for x, _ in a.agree) or "—", "Contradicts": ", ".join(x for x, _ in a.contradict) or "—",
                      "Reason": "; ".join(a.reasons) or "—"})
-    st.dataframe(pd.DataFrame(rows), hide_index=True, use_container_width=True)
+    ui.table(pd.DataFrame(rows), digits=4, pills={"Decision": {"selected": "sel", "rejected": "bad", "passes": "ok", "not needed": "neutral"}})
     st.caption(f"Gate rules (frozen): reject a report that states a finding with image probability < {res.settings.tau_pos}, "
                f"or describes a normal study while a pathology exceeds {res.settings.tau_abn}. Report labels come from the "
                "rule-based NLP labeler.")

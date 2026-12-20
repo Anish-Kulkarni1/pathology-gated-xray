@@ -393,7 +393,7 @@ def test_result_pages_render_an_open_case(page, private, monkeypatch):
         text = " ".join(m.value for m in at.markdown)
         r = cases.run(eng, case)
         if page == "results":
-            assert "Pathology predictions" in text and "Naive retrieval" in text
+            assert "Pathology Analysis" in text and "Naive retrieval" in text
         elif r.chosen["C2"] < 0:
             assert "No report selected" in text
         else:
@@ -431,3 +431,49 @@ def test_research_outputs_are_unchanged_by_the_app():
     if r.returncode != 0:
         pytest.skip("not a git checkout")
     assert r.stdout.strip() == "", r.stdout
+
+
+# --- theme ----------------------------------------------------------------------------------------------
+def test_theme_remap_is_identity_in_light_and_maps_surfaces_in_dark(monkeypatch):
+    import streamlit as st
+    from radai import theme
+
+    css = ".a{background:#fff;color:#0b1f3a;border:1px solid #e6eaf0}.b{color:#fff;background:#0d7f7a}.c{color:#123456}"
+    monkeypatch.setattr(st, "session_state", {theme.KEY: "light"})
+    assert theme.remap(css) == css
+    monkeypatch.setattr(st, "session_state", {theme.KEY: "dark"})
+    out = theme.remap(css)
+    assert f"background:{theme.PANEL}" in out and f"color:{theme.TEXT}" in out and theme.BORDER in out
+    assert "color:#FFFFFE" in out            # white text on the teal accent stays white
+    assert "#123456" in out                  # colours outside the light palette are left alone
+    assert "#fff;" not in out.lower() and "#e6eaf0" not in out.lower()
+
+
+_LIGHT_SURFACES = re.compile(r"background(?:-color)?:\s*(#fff\b|#ffffff\b|#f5f7fa|#fbfcfd|#f3f6f9)", re.I)
+
+
+@needs_full
+@pytest.mark.parametrize("mode", ["light", "dark"])
+@pytest.mark.parametrize("page", PAGES)
+def test_every_page_renders_in_both_themes(page, mode):
+    """Each page renders in both themes; in dark mode no light-theme surface colour reaches the page."""
+    from streamlit.testing.v1 import AppTest
+
+    at = AppTest.from_file(str(APP / "views" / f"{page}.py"), default_timeout=120)
+    at.session_state["rd_theme"] = mode
+    at.run()
+    assert not at.exception, at.exception
+    html = " ".join(m.value for m in at.markdown)
+    if mode == "dark":
+        assert not _LIGHT_SURFACES.search(html), _LIGHT_SURFACES.search(html).group(0)
+
+
+def test_table_helper_escapes_and_formats(monkeypatch):
+    from radai import ui
+
+    seen = []
+    monkeypatch.setattr(ui, "html_", seen.append)
+    ui.table(pd.DataFrame({"Rank": [1], "Report": ["<b>x</b>"], "Similarity": [0.98765], "Decision": ["rejected"]}),
+             digits=3, pills={"Decision": {"rejected": "bad"}})
+    out = seen[0]
+    assert "&lt;b&gt;x&lt;/b&gt;" in out and "0.988" in out and 'rx-badge bad">rejected' in out
