@@ -15,6 +15,7 @@ import streamlit as st
 
 from . import artifacts as art, theme
 from .paths import Paths, get_paths
+from src.utils.compat import zip_strict
 
 # --- design tokens --------------------------------------------------------------------------------
 BG = "#f5f7fa"
@@ -471,7 +472,7 @@ def table(df, index: bool = False, pills: dict | None = None, digits: int = 3, w
     pills = pills or {}
 
     def cell(col, v):
-        if isinstance(v, float | np.floating):
+        if isinstance(v, (float, np.floating)):
             t = "—" if pd.isna(v) else f"{v:.{digits}f}"
         else:
             t = "—" if v is None or (isinstance(v, float) and pd.isna(v)) else str(v)
@@ -481,7 +482,7 @@ def table(df, index: bool = False, pills: dict | None = None, digits: int = 3, w
 
     num = {c for c in d.columns if pd.api.types.is_numeric_dtype(d[c])}
     head = "".join(f'<th class="{"n" if c in num else ""}">{esc(c)}</th>' for c in d.columns)
-    body = "".join("<tr>" + "".join(f'<td class="{"n" if c in num else ""}">{cell(c, v)}</td>' for c, v in zip(d.columns, r, strict=True))
+    body = "".join("<tr>" + "".join(f'<td class="{"n" if c in num else ""}">{cell(c, v)}</td>' for c, v in zip_strict(d.columns, r))
                    + "</tr>" for r in d.itertuples(index=False))
     html_(f'<div class="rx-tablewrap{" wide" if wide else ""}"><table class="rx-table"><thead><tr>{head}</tr></thead>'
           f"<tbody>{body}</tbody></table></div>")
@@ -614,4 +615,4 @@ def c_report_sections(p: Paths) -> dict[str, tuple[str | None, str | None]]:
 
     df = pd.read_parquet(path, columns=["uid", "findings", "impression"])
     clean = lambda x: None if x is None or (isinstance(x, float) and x != x) or not str(x).strip() else str(x)  # noqa: E731
-    return {str(u): (clean(f), clean(i)) for u, f, i in zip(df.uid, df.findings, df.impression, strict=True)}
+    return {str(u): (clean(f), clean(i)) for u, f, i in zip_strict(df.uid, df.findings, df.impression)}

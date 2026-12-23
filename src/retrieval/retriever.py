@@ -14,6 +14,7 @@ import numpy as np
 
 from src.data.integrity import DataIntegrityError, check_library_train_only
 from src.retrieval.index import CosineIndex
+from src.utils.compat import zip_strict
 
 
 @dataclass
@@ -104,4 +105,4 @@ class Retriever:
         """Single-study convenience API returning ranked ``Candidate`` objects."""
         idx, sims = self.topk(np.atleast_2d(query_image_emb), k)
         lib = self.library
-        return [Candidate(int(i), lib.uids[i], lib.report_text[i], lib.states[i], float(s), r) for r, (i, s) in enumerate(zip(idx[0], sims[0], strict=True))]
+        return [Candidate(int(i), lib.uids[i], lib.report_text[i], lib.states[i], float(s), r) for r, (i, s) in enumerate(zip_strict(idx[0], sims[0]))]

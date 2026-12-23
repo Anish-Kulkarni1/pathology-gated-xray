@@ -7,6 +7,7 @@ import streamlit as st
 
 from radai import CONDITION_NAMES, CONDITIONS, MAIN_CONDITIONS, artifacts as art, charts, components as Cp, ui
 from radai.paths import get_paths
+from src.utils.compat import zip_strict
 
 P = get_paths()
 m = ui.guarded(ui.c_metrics, "Test metrics")
@@ -36,7 +37,7 @@ def cid(d: dict) -> tuple[float, float]:
 k = st.columns(4)
 specs = [("Unsupported findings", "halluc_U_study_rate_ans", True, "alert"), ("Clinical precision", "micro_p_14_ans", False, "target"),
          ("Clinical recall", "micro_r_14_ans", False, "search"), ("Clinical F1 (micro)", "micro_f1_14_ans", False, "layers")]
-for col, (lab, key, lower, ic) in zip(k, specs, strict=True):
+for col, (lab, key, lower, ic) in zip_strict(k, specs):
     with col:
         foot = (f"vs naive {ui.delta(D[key]['diff'], lower, cid(D[key]))}" if key in D
                 else "no paired difference saved")

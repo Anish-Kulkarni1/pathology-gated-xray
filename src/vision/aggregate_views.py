@@ -19,6 +19,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 
 import numpy as np
+from src.utils.compat import zip_strict
 
 PROJECTIONS = ("frontal", "lateral")
 
@@ -52,7 +53,7 @@ def aggregate_study_embeddings(
         raise ValueError("view_emb, view_uids and view_projections must have the same length")
     proj = [canonical_projection(p) for p in view_projections]
     groups: dict[str, dict[str, list[int]]] = {}
-    for i, (u, p) in enumerate(zip(map(str, view_uids), proj, strict=True)):
+    for i, (u, p) in enumerate(zip_strict(map(str, view_uids), proj)):
         groups.setdefault(u, {}).setdefault(p, []).append(i)
 
     out = np.zeros((len(study_uids), view_emb.shape[1]), dtype=np.float32)

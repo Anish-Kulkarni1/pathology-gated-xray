@@ -10,6 +10,7 @@ import streamlit as st
 
 from . import theme, ui
 from .service import Assessment, Decision, Signal
+from src.utils.compat import zip_strict
 
 CSS = """
 <style>
@@ -258,7 +259,7 @@ def case_images(case) -> None:
     image(v.data, v.path, v.projection, v.name if case.kind == "live" else "")
     if len(views) > 1:
         cols = st.columns(len(views))
-        for i, (c, vv) in enumerate(zip(cols, views, strict=True)):
+        for i, (c, vv) in enumerate(zip_strict(cols, views)):
             if c.button(vv.projection, key=f"{key}_{i}", use_container_width=True, type="primary" if i == sel else "secondary"):
                 st.session_state[key] = i
                 st.rerun()

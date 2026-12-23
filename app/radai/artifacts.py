@@ -17,6 +17,7 @@ import pandas as pd
 import yaml
 
 from .paths import Paths
+from src.utils.compat import zip_strict
 
 
 class ArtifactMissing(FileNotFoundError):
@@ -210,7 +211,7 @@ def study_views(paths: Paths, uid: str, studies: pd.DataFrame | None) -> list[tu
     row = studies.loc[uid]
     roots = [image_dir(paths), Path(paths.priv("demo")) / str(uid)]   # downsized exports, or original demo PNGs
     out = []
-    for fn, proj in zip(list(row["filenames"]), list(row["projections"]), strict=True):
+    for fn, proj in zip_strict(list(row["filenames"]), list(row["projections"])):
         stem = Path(fn).name
         found = next((c for root in roots for c in (root / stem, root / (Path(stem).stem + ".jpg"), root / (Path(stem).stem + ".png"))
                       if c.is_file()), None)

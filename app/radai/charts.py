@@ -12,6 +12,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
+from src.utils.compat import zip_strict
 
 # Surfaces and inks (light theme)
 SURFACE = "#ffffff"
@@ -88,7 +89,7 @@ def naive_vs_gated(long: pd.DataFrame, metrics: list[str], conds: tuple[str, str
             hovertemplate=f"<b>{c}</b> · %{{customdata[0]}}<br>%{{x:.3f}} [95% CI %{{customdata[1]:.3f}}, %{{customdata[2]:.3f}}]<extra></extra>",
             cliponaxis=False,
         ))
-        for yy, v, h in zip(y, d.value, d.hi.fillna(d.value), strict=True):
+        for yy, v, h in zip_strict(y, d.value, d.hi.fillna(d.value)):
             fig.add_annotation(x=max(h, v), y=yy, text=f"{v:.3f}", showarrow=False, xanchor="left", xshift=6,
                                font=dict(color=INK, size=11))
     fig.update_yaxes(tickvals=list(ys.values()), ticktext=[labels.get(m, m) for m in metrics], autorange="reversed",
@@ -136,7 +137,7 @@ def condition_bars(df: pd.DataFrame, metric: str, order: list[str]) -> go.Figure
     # Value labels sit just past the CI whisker so they never collide with it.
     right = (d.hi.fillna(d.value)).clip(lower=d.value)
     span = float(right.max()) if len(right) else 1.0
-    for cond, v, r in zip(d.index, d.value, right, strict=True):
+    for cond, v, r in zip_strict(d.index, d.value, right):
         fig.add_annotation(x=r + 0.02 * span, y=cond, text=f"{v:.3f}", showarrow=False, xanchor="left",
                            font=dict(color=INK, size=12))
     fig.update_xaxes(range=[0, span * 1.18])
@@ -283,7 +284,7 @@ def probability_bars(probs: dict[str, float], active: set[str], auroc: dict[str,
     fig = go.Figure(go.Bar(
         y=labels, x=[0 if v != v else v for v in vals], orientation="h", text=txt, textposition="outside",
         textfont=dict(color=INK, size=11), marker=dict(color=[BAND[b] for b in bands], cornerradius=4), cliponaxis=False,
-        customdata=[[names[b], auroc.get(lab, float("nan"))] for lab, b in zip(labels, bands, strict=True)],
+        customdata=[[names[b], auroc.get(lab, float("nan"))] for lab, b in zip_strict(labels, bands)],
         hovertemplate="<b>%{y}</b><br>p = %{x:.3f} · %{customdata[0]}<br>val AUROC %{customdata[1]:.2f}<extra></extra>",
     ))
     for x, name in ((tau_pos, f"τ_pos {tau_pos:g}"), (tau_abn, f"τ_abn {tau_abn:g}")):

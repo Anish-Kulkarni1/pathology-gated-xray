@@ -18,6 +18,7 @@ import pandas as pd
 
 from . import artifacts as art
 from .paths import Paths
+from src.utils.compat import zip_strict
 
 
 @dataclass
@@ -82,7 +83,7 @@ class DemoEngine:
         texts: dict[str, str] = {}
         if st.has("studies"):
             df = pd.read_parquet(st.present["studies"], columns=["uid", "report_text"])
-            texts = dict(zip(df["uid"].astype(str), df["report_text"].astype(str), strict=True))  # keyed by study uid
+            texts = dict(zip_strict(df["uid"].astype(str), df["report_text"].astype(str)))  # keyed by study uid
         self.texts = texts
         lib = Library(
             uids=self.train_uids, report_text=[texts.get(u, "") for u in self.train_uids], states=self.train_states,
@@ -112,7 +113,7 @@ class DemoEngine:
         s = self.frozen_settings()
         idx, _ = self.retriever.topk(self.val_emb, s.k)
         sel = hard_gate(self.train_states[idx], self.val_probs, self.active, s.tau_pos, s.tau_abn)
-        return [u for u, c in zip(self.val_uids, sel.choice, strict=True) if c < 0]
+        return [u for u, c in zip_strict(self.val_uids, sel.choice) if c < 0]
 
     # --- one query ---------------------------------------------------------------------------------
     def run(self, query_emb: np.ndarray, settings: Settings, probs: np.ndarray | None = None, val_uid: str | None = None) -> DemoResult:

@@ -1,5 +1,5 @@
 # --- Dataset & derived per-study artifacts (CC BY-NC-ND 4.0: never redistribute) ---
-data/
+/data/
 cache/
 *.npy
 *.npz
@@ -24,6 +24,7 @@ hf_cache/
 __pycache__/
 *.py[cod]
 .venv/
+.venv-ui/
 venv/
 .pytest_cache/
 .ruff_cache/

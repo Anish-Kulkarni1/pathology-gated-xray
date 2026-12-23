@@ -83,7 +83,7 @@ def figure(fig):
     def walk(o):
         if isinstance(o, dict):
             return {k: walk(v) for k, v in o.items()}
-        if isinstance(o, list | tuple):
+        if isinstance(o, (list, tuple)):
             return [walk(v) for v in o]
         if isinstance(o, str) and o.startswith("#"):
             return DARK.get(o.lower(), o)
