@@ -42,3 +42,8 @@ dist/
 
 # Local tool settings
 .claude/
+
+# Local deliverables: never commit (screenshots with dataset content, personal details, university template)
+/final_project_report/
+/paper/
+/presentation_prep/
